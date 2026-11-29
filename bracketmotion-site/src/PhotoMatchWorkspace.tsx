@@ -1,22 +1,15 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ClinicalViewer from "./ClinicalViewer";
 import UiSelect from "./UiSelect";
 import {
-  permanentFdi, type PhotoMatchState, type PhotoToothOffset,
+  emptyPhotoMatch, permanentFdi, type PhotoMatchState, type PhotoToothOffset,
 } from "./photoMatch";
 
 type PhotoReference = { key: string; title: string; previewUrl: string };
 
 export default function PhotoMatchWorkspace({
-  fit,
-  photos,
-  loading,
-  error,
-  mode,
-  onPrepare,
-  onStartReference,
-  onFitChange,
-  onApprovalChange,
+  fit, photos, loading, error, mode,
+  onPrepare, onStartReference, onFitChange, onApprovalChange,
 }: {
   fit: PhotoMatchState | null;
   photos: PhotoReference[];
@@ -28,62 +21,75 @@ export default function PhotoMatchWorkspace({
   onFitChange: (next: PhotoMatchState) => void;
   onApprovalChange: (approved: boolean) => void;
 }) {
+  const referenceFit = useMemo(() => emptyPhotoMatch(), []);
   const [selectedFdi, setSelectedFdi] = useState<string | null>(null);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [confirmReplacement, setConfirmReplacement] = useState(false);
+  const [showGingiva, setShowGingiva] = useState(true);
+  const [showBrackets, setShowBrackets] = useState(false);
+  const [showArchwire, setShowArchwire] = useState(false);
   const isStages = mode === "stages";
-  const selectedObservation = fit?.observations.find((item) => item.fdi === selectedFdi);
-  const isAbsent = selectedFdi ? fit?.absent.includes(selectedFdi) : false;
-  const hasManualFit = Boolean(fit && (Object.keys(fit.offsets).length || fit.absent.length));
-  const canApprove = Boolean(fit && (fit.source === "five_intraoral_photos" || hasManualFit));
+  useEffect(() => {
+    setShowBrackets(isStages);
+    setShowArchwire(isStages);
+  }, [isStages]);
 
-  const changeFit = (next: PhotoMatchState) => {
+  const displayFit = fit || referenceFit;
+  const selectedObservation = fit?.observations.find((item) => item.fdi === selectedFdi);
+  const absent = selectedFdi ? fit?.absent.includes(selectedFdi) : false;
+  const movedCount = fit ? Object.keys(fit.offsets).length : 0;
+  const canApprove = Boolean(fit && (fit.source === "five_intraoral_photos" ||
+    movedCount > 0 || fit.absent.length > 0));
+
+  const updateFit = (next: PhotoMatchState) => {
     onFitChange({ ...next, approved: false });
     setReviewConfirmed(false);
   };
-
-  const changeTooth = (fdi: string, edit: PhotoToothOffset) => {
+  const moveTooth = (fdi: string, transform: PhotoToothOffset) => {
     if (!fit || isStages || fit.absent.includes(fdi)) return;
-    changeFit({
-      ...fit,
-      offsets: { ...fit.offsets, [fdi]: edit },
-    });
+    updateFit({ ...fit, offsets: { ...fit.offsets, [fdi]: transform } });
   };
-
-  const changeAbsence = () => {
+  const toggleAbsence = () => {
     if (!fit || !selectedFdi || isStages) return;
-    changeFit({
+    updateFit({
       ...fit,
       absent: fit.absent.includes(selectedFdi)
         ? fit.absent.filter((fdi) => fdi !== selectedFdi)
         : [...fit.absent, selectedFdi],
     });
   };
+  const fitLabel = fit?.approved ? "Clinician approved" :
+    fit?.source === "five_intraoral_photos" ? "Photo draft · review required" :
+    fit ? "Manual reference draft" : "Unmatched reference";
 
   return (
     <div className="photo-match">
       <header className="photo-match__header">
         <div>
-          <h2>{isStages ? "Illustrative model" : "Photo-guided 3D match"}</h2>
-          <p>Generic dental reference · approximate arrangement · clinician review required</p>
+          <h2>{isStages ? "Mechanics workspace" : "Photo-guided 3D workspace"}</h2>
+          <p>{isStages
+            ? "Fixed-appliance illustration on the clinician-reviewed dental arrangement"
+            : "Five intraoral views · editable reference dentition · clinician approval"}</p>
         </div>
         <div className="photo-match__header-actions">
           {!isStages && (
-            <button type="button" className="app-primary-action" disabled={loading}
+            <button type="button" className="app-primary-action" disabled={loading || photos.length !== 5}
               aria-busy={loading} onClick={fit ? () => setConfirmReplacement(true) : onPrepare}>
-              {loading ? "Matching photographs…" : fit ? "Regenerate 3D match" : "Prepare 3D match"}
+              {loading ? "Matching photographs…" :
+                fit ? "Regenerate 3D match" : "Prepare 3D match"}
             </button>
           )}
-          {fit && <span className={fit.approved ? "photo-match__state is-approved" : "photo-match__state"}>
-            {fit.approved ? "Fit approved" : "Draft fit"}
-          </span>}
+          <span className={fit?.approved ? "photo-match__state is-approved" : "photo-match__state"}>
+            {fitLabel}
+          </span>
         </div>
       </header>
+
       {confirmReplacement && !isStages && fit && (
-        <div className="photo-match__replace" role="group" aria-label="Regenerate photo match">
+        <div className="photo-match__replace" role="group" aria-label="Confirm replacement of 3D fit">
           <div>
-            <strong>Replace the current 3D fit?</strong>
-            <p>Generating a new draft replaces tooth adjustments and withdraws the existing fit approval.</p>
+            <strong>Replace your current 3D fit?</strong>
+            <p>This will replace tooth adjustments and withdraw the present approval.</p>
           </div>
           <button type="button" className="app-quiet-button"
             onClick={() => setConfirmReplacement(false)}>Cancel</button>
@@ -94,104 +100,159 @@ export default function PhotoMatchWorkspace({
         </div>
       )}
       {error && !isStages && <div className="case-photo-error" role="alert">{error}</div>}
-      {!fit ? (
-        <div className="photo-match__initial">
-          <strong>Five views ready for 3D matching</strong>
-          <p>Prepare an illustrative arrangement using the existing clinical photographs. You will be able to correct each visible tooth before approval.</p>
-          <button className="app-quiet-button" type="button" disabled={loading}
-            onClick={onStartReference}>Start from unmodified reference</button>
-        </div>
-      ) : (
-        <div className="photo-match__main">
+
+      <div className="photo-match__studio">
+        <aside className="photo-match__reference" aria-label="Five intraoral reference photographs">
+          <div className="photo-match__rail-title">
+            <strong>Patient photographs</strong>
+            <span>{photos.length} / 5</span>
+          </div>
+          <div className="photo-match__photo-list">
+            {photos.map((photo) => (
+              <figure key={photo.key}>
+                <img src={photo.previewUrl} alt={photo.title} />
+                <figcaption>
+                  <span>{photo.title}</span><span aria-label="Available" title="Available">✓</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          {photos.length !== 5 && (
+            <p className="photo-match__rail-hint">Add all five views in Clinical Records to begin matching.</p>
+          )}
+        </aside>
+
+        <section className="photo-match__scene" aria-label="Interactive three-dimensional dental model">
+          <div className="photo-match__scene-heading">
+            <div>
+              <strong>3D dental model</strong>
+              <span>{fit?.source === "five_intraoral_photos"
+                ? "Photo-guided approximation" : "Generic reference anatomy"}</span>
+            </div>
+            <span className="photo-match__scene-badge">
+              {fit?.approved ? "Reviewed" : fit ? "Editable draft" : "Reference only"}
+            </span>
+          </div>
           <div className="photo-match__model">
-            <ClinicalViewer photoFit={fit}
+            <ClinicalViewer
+              photoFit={displayFit}
               selectedFdi={selectedFdi}
               onSelectFdi={setSelectedFdi}
-              readOnly={isStages}
-              onPhotoToothEdit={isStages ? undefined : changeTooth} />
+              readOnly={!fit || isStages}
+              showGingiva={showGingiva}
+              showBrackets={showBrackets}
+              showArchwire={showArchwire}
+              onPhotoToothEdit={isStages || !fit ? undefined : moveTooth}
+            />
           </div>
-          <aside className="photo-match__panel" aria-label="3D fit review">
-            <div className="photo-match__panel-heading">
-              <strong>Tooth fit</strong>
-              <span>FDI</span>
-            </div>
-            <label className="photo-match__field">
-              <span>Tooth</span>
-              <UiSelect ariaLabel="Choose a tooth for model correction"
-                options={["Choose tooth", ...permanentFdi]}
-                value={selectedFdi || "Choose tooth"}
-                onChange={(value) => setSelectedFdi(value === "Choose tooth" ? null : value)} />
-            </label>
-            {selectedFdi && (
-              <div className="photo-match__selected">
-                <strong>FDI {selectedFdi}</strong>
-                <p>{selectedObservation
-                  ? `${selectedObservation.appearance.replaceAll("_", " ")} · ${selectedObservation.note}`
-                  : "No individual photo observation. Check this tooth against the reference views."}</p>
-                {!isStages && (
-                  <button className="app-quiet-button" type="button" onClick={changeAbsence}>
-                    {isAbsent ? "Restore tooth" : "Mark tooth absent"}
-                  </button>
-                )}
-              </div>
-            )}
-            <div className="photo-match__arch">
-              <div><span>Upper arch</span><strong>{fit.upperArch}</strong></div>
-              <div><span>Lower arch</span><strong>{fit.lowerArch}</strong></div>
-            </div>
-            <div className="photo-match__observations">
-              <strong>Photographic observations</strong>
-              {fit.source === "unmodified_reference" && (
-                <p>Unmodified reference only. No photographic observations were generated.</p>
-              )}
-              {fit.observations.length ? (
-                <ul>
-                  {fit.observations.map((item) => (
-                    <li key={item.fdi}>
-                      <button type="button" onClick={() => setSelectedFdi(item.fdi)}
-                        className={selectedFdi === item.fdi ? "is-selected" : ""}>
-                        {item.fdi}
-                      </button>
-                      <span>{item.appearance.replaceAll("_", " ")} {item.confidence !== "clear" ? "· uncertain" : ""}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p>No individual differences identified reliably. Check the reference anatomy manually.</p>}
-            </div>
-            {!isStages && (
-              <div className="photo-match__approval">
-                <label>
-                  <input type="checkbox" checked={reviewConfirmed}
-                    onChange={(event) => setReviewConfirmed(event.target.checked)} />
-                  <span>I reviewed the illustrative fit against the five photographs.</span>
-                </label>
-                <button className="app-primary-action" type="button"
-                  disabled={!canApprove || !reviewConfirmed || fit.approved || loading}
-                  onClick={() => { onApprovalChange(true); setReviewConfirmed(false); }}>
-                  {fit.approved ? "Fit approved" : "Approve 3D fit"}
+          <div className="photo-match__scene-footer">
+            <strong>{selectedFdi ? `FDI ${selectedFdi} selected` : "Select any tooth in the model"}</strong>
+            <span>Adjustments are visual estimates, not measured tooth positions.</span>
+          </div>
+        </section>
+
+        <aside className="photo-match__panel" aria-label="3D fit tools">
+          <div className="photo-match__panel-heading">
+            <strong>{isStages ? "Appliance preview" : "Model adjustments"}</strong>
+            <span>Clinician controls</span>
+          </div>
+          <div className="photo-match__layer-settings">
+            <strong>Display layers</strong>
+            <label><input type="checkbox" checked={showGingiva}
+              onChange={(event) => setShowGingiva(event.target.checked)} /> Gingiva</label>
+            <label><input type="checkbox" checked={showBrackets}
+              onChange={(event) => setShowBrackets(event.target.checked)} /> Brackets</label>
+            <label><input type="checkbox" checked={showArchwire}
+              onChange={(event) => setShowArchwire(event.target.checked)} /> Archwire</label>
+            <small>Brackets and wire are illustrative, not a prescription or force simulation.</small>
+          </div>
+          <label className="photo-match__field">
+            <span>Selected tooth · FDI</span>
+            <UiSelect
+              ariaLabel="Choose a tooth to review in the dental model"
+              options={["Choose tooth", ...permanentFdi]}
+              value={selectedFdi || "Choose tooth"}
+              onChange={(value) => setSelectedFdi(value === "Choose tooth" ? null : value)}
+            />
+          </label>
+          {selectedFdi && (
+            <div className="photo-match__selected">
+              <strong>Tooth {selectedFdi}</strong>
+              <p>{selectedObservation
+                ? `${selectedObservation.appearance.replaceAll("_", " ")} · ${selectedObservation.note}`
+                : "No individual observation. Compare the crown with the reference photographs."}</p>
+              {!isStages && fit && (
+                <button type="button" className="app-quiet-button" onClick={toggleAbsence}>
+                  {absent ? "Restore tooth" : "Mark tooth absent"}
                 </button>
+              )}
+            </div>
+          )}
+          {!fit && !isStages && (
+            <div className="photo-match__start">
+              <strong>Reference model ready</strong>
+              <p>The generic dentition is visible. Prepare a photo-based draft, or start a manual correction.</p>
+              <button type="button" className="app-quiet-button" onClick={onStartReference}>
+                Start manual fit
+              </button>
+            </div>
+          )}
+          {fit && (
+            <>
+              <div className="photo-match__arch">
+                <div><span>Upper arch</span><strong>{fit.upperArch}</strong></div>
+                <div><span>Lower arch</span><strong>{fit.lowerArch}</strong></div>
               </div>
-            )}
-            {isStages && <p className="photo-match__notice">
-              Photo-fit geometry is illustrative. Predictive mechanics are not available for this model.
-            </p>}
-          </aside>
-        </div>
-      )}
-      <details className="photo-match__photos">
-        <summary>Reference photographs · {photos.length} of 5 views</summary>
-        <div className="photo-match__photo-grid">
-          {photos.map((photo) => (
-            <figure key={photo.key}>
-              <img src={photo.previewUrl} alt={photo.title} />
-              <figcaption>{photo.title}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </details>
+              <div className="photo-match__observations">
+                <strong>Photographic findings</strong>
+                {fit.source === "unmodified_reference" && (
+                  <p>Manual reference only. No automated matching was performed.</p>
+                )}
+                {fit.observations.length ? (
+                  <ul>
+                    {fit.observations.map((item) => (
+                      <li key={item.fdi}>
+                        <button type="button"
+                          className={selectedFdi === item.fdi ? "is-selected" : ""}
+                          onClick={() => setSelectedFdi(item.fdi)}>{item.fdi}</button>
+                        <span>{item.appearance.replaceAll("_", " ")}
+                          {item.confidence !== "clear" ? " · uncertain" : ""}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p>No reliable tooth-specific differences identified.</p>}
+              </div>
+            </>
+          )}
+          {!isStages && fit && (
+            <div className="photo-match__approval">
+              <label>
+                <input type="checkbox" checked={reviewConfirmed}
+                  onChange={(event) => setReviewConfirmed(event.target.checked)} />
+                <span>I checked this model against the five photographs.</span>
+              </label>
+              <button type="button" className="app-primary-action"
+                disabled={!canApprove || !reviewConfirmed || fit.approved || loading}
+                onClick={() => { onApprovalChange(true); setReviewConfirmed(false); }}>
+                {fit.approved ? "Fit approved" : "Approve 3D fit"}
+              </button>
+            </div>
+          )}
+          {isStages && (
+            <p className="photo-match__notice">Appliance view is illustrative only. Tooth movement and orthodontic force simulation are not available here.</p>
+          )}
+        </aside>
+      </div>
+
+      <div className="photo-match__overview" aria-label="Photo matching progress">
+        <div><span>01</span><strong>Records</strong><small>{photos.length} / 5 views</small></div>
+        <div><span>02</span><strong>Reference</strong><small>28 editable crowns</small></div>
+        <div><span>03</span><strong>Photo match</strong><small>{fit?.source === "five_intraoral_photos" ? "Draft prepared" : "Not generated"}</small></div>
+        <div><span>04</span><strong>Clinician review</strong><small>{fit?.approved ? "Approved" : "Required"}</small></div>
+      </div>
       <p className="photo-match__disclosure">
-        Photo-guided approximation only. This is not an intraoral scan, digital impression, exact tooth geometry, root representation or treatment prediction.
-        {" "}Reference anatomy: BodyParts3D / DBCLS · CC BY-SA 2.1 JP · adapted by OrganUI.
+        Illustration based on generic anatomy, not a digital impression or patient-specific 3D reconstruction.
+        {" "}BodyParts3D / DBCLS · CC BY-SA 2.1 JP · adapted by OrganUI.
       </p>
     </div>
   );
