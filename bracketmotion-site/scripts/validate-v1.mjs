@@ -106,7 +106,7 @@ if (!app.includes('mode: "ceph_modality_check"') ||
     !clinicalAI.includes('responseJsonSchema: cephModalitySchema') ||
     !clinicalAI.includes('generated?.confidence !== "high"') ||
     !clinicalAI.includes('if (input.mode === "ceph_modality_check") {') ||
-    ceph.indexOf('if (view !== "lateral_cephalogram")') >= ceph.indexOf('new Worker(new URL("./cephInference.worker.ts"')) ||
+    ceph.indexOf('if (view !== "lateral_cephalogram")') >= ceph.indexOf('const worker = new Worker(') ||
     clinicalAI.indexOf("console.info(\"BM_STAGE auth_ok\");") >= clinicalAI.indexOf("const rawBody = await req.text();")) {
   throw new Error("V1 validation failed: panoramic/unknown radiographs must be rejected before CephViT.");
 }
