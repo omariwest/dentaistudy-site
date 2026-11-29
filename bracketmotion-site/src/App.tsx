@@ -729,6 +729,15 @@ type TreatmentOption = {
   checks: string;
 };
 
+// The clinical AI reports source IDs separately. Never show machine references
+// inside clinician-editable narrative text.
+function cleanAiSourceMarkers(value: string) {
+  return value.replace(/\s*\[\s*PROFFIT_2025_[A-Z0-9_]+(?:\s*[,;]\s*PROFFIT_2025_[A-Z0-9_]+)*\s*\]/g, "")
+    .replace(/\s+([.,;:])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 const emptyTreatmentOptions = (): TreatmentOption[] =>
   Array.from({ length: 3 }, () => ({ title: "", aims: "", mechanics: "", checks: "" }));
 
@@ -1490,8 +1499,11 @@ function TreatmentPlanView({
       </section>
 
       {!hasDraftOptions && !manualOptions && (
-        <div className="case-section">
-          <p>No treatment options prepared yet.</p>
+        <div className="case-section plan-options-empty">
+          <div>
+            <strong>No options prepared</strong>
+            <p>Prepare AI suggestions above or enter an approach manually.</p>
+          </div>
           <button className="app-quiet-button" type="button" onClick={() => setManualOptions(true)}>
             Enter manually
           </button>
@@ -3224,22 +3236,22 @@ function ClinicalAppPage() {
       const options = Array.from({ length: 3 }, (_, index) => {
         const item = draft.options[index] || {};
         return {
-          title: typeof item.title === "string" ? item.title.trim() : "",
-          aims: typeof item.aims === "string" ? item.aims.trim() : "",
-          mechanics: typeof item.mechanics === "string" ? item.mechanics.trim() : "",
-          checks: typeof item.checks === "string" ? item.checks.trim() : "",
+          title: typeof item.title === "string" ? cleanAiSourceMarkers(item.title) : "",
+          aims: typeof item.aims === "string" ? cleanAiSourceMarkers(item.aims) : "",
+          mechanics: typeof item.mechanics === "string" ? cleanAiSourceMarkers(item.mechanics) : "",
+          checks: typeof item.checks === "string" ? cleanAiSourceMarkers(item.checks) : "",
         };
       });
       const informationGaps = Array.isArray(draft.missing_information)
-        ? draft.missing_information.filter((item: unknown): item is string => typeof item === "string").join("\n")
+        ? draft.missing_information.filter((item: unknown): item is string => typeof item === "string").map(cleanAiSourceMarkers).join("\n")
         : "";
       setPlan((current) => ({
         ...current,
         problemList: typeof draft.problem_list === "string" && draft.problem_list.trim()
-          ? draft.problem_list.trim()
+          ? cleanAiSourceMarkers(draft.problem_list)
           : current.problemList,
         goals: typeof draft.goals === "string" && draft.goals.trim()
-          ? draft.goals.trim()
+          ? cleanAiSourceMarkers(draft.goals)
           : current.goals,
         options,
         selectedOption: null,
