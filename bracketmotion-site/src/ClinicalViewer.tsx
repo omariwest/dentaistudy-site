@@ -12,6 +12,7 @@ import {
   Box3,
   Group,
   Mesh,
+  Euler,
   MeshStandardMaterial,
   Object3D,
   Quaternion,
@@ -20,6 +21,7 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
+import { fdiForToothId, type PhotoMatchState, type PhotoToothOffset } from "./photoMatch";
 
 const MODEL_URL =
   "https://raw.githubusercontent.com/organui/teeth-3d/main/public/models/teeth.glb";
@@ -41,6 +43,10 @@ export type ClinicalViewerHandle = {
 
 type Props = {
   onSelectionChange?: (label: string | null) => void;
+  photoFit?: PhotoMatchState | null;
+  onPhotoToothEdit?: (fdi: string, edit: PhotoToothOffset) => void;
+  selectedFdi?: string | null;
+  onSelectFdi?: (fdi: string | null) => void;
 };
 
 function isTooth(object: Object3D) {
@@ -160,17 +166,21 @@ function ViewerControls({
   mode,
   view,
   viewNonce,
+  onToothEdit,
 }: {
   model: Group;
   selected: Object3D | null;
   mode: TransformMode;
   view: ViewName;
   viewNonce: number;
+  onToothEdit?: (fdi: string, edit: PhotoToothOffset) => void;
 }) {
   const { camera, gl, scene } = useThree();
   const orbitRef = useRef<OrbitControls | null>(null);
   const transformRef = useRef<TransformControls | null>(null);
   const selectedRef = useRef<Object3D | null>(selected);
+  const editRef = useRef(onToothEdit);
+  useEffect(() => { editRef.current = onToothEdit; }, [onToothEdit]);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -225,6 +235,19 @@ function ViewerControls({
         position: current.position.clone(),
         quaternion: current.quaternion.clone(),
       } satisfies StoredTransform;
+      const fdi = fdiForToothId(String(current.userData.structureId || current.name || ""));
+      const base = current.userData.bmBase as StoredTransform | undefined;
+      if (fdi && base && editRef.current) {
+        const shift = current.position.clone().sub(base.position);
+        const localRotation = new Euler().setFromQuaternion(
+          base.quaternion.clone().invert().multiply(current.quaternion), "XYZ",
+        );
+        const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
+        editRef.current(fdi, {
+          position: [clamp(shift.x, 0.24), clamp(shift.y, 0.24), clamp(shift.z, 0.24)],
+          rotation: [clamp(localRotation.x, 0.32), clamp(localRotation.y, 0.32), clamp(localRotation.z, 0.32)],
+        });
+      }
     };
 
     transform.addEventListener("mouseDown", onMouseDown);
@@ -250,7 +273,7 @@ function ViewerControls({
     if (!orbit || !transform) return;
 
     transform.setMode(mode);
-    if (selected) transform.attach(selected);
+    if (selected?.visible) transform.attach(selected);
     else transform.detach();
   }, [mode, selected]);
 
@@ -368,7 +391,9 @@ function MovementAnimator({
 }
 
 const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
-  function ClinicalViewer({ onSelectionChange }, ref) {
+  function ClinicalViewer({
+    onSelectionChange, photoFit, onPhotoToothEdit, selectedFdi, onSelectFdi,
+  }, ref) {
     const [model, setModel] = useState<Group | null>(null);
     const [selected, setSelected] = useState<Object3D | null>(null);
     const [mode, setMode] = useState<TransformMode>("translate");
@@ -421,7 +446,40 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
       };
     }, []);
 
+    // Changes are visual suggestions on a generic source model, not a patient-specific mesh.
+    useEffect(() => {
+      if (!model || !photoFit) return;
+      model.traverse((object) => {
+        if (!(object instanceof Mesh) || !isTooth(object)) return;
+        const fdi = fdiForToothId(String(object.userData.structureId || object.name || ""));
+        const base = object.userData.bmBase as StoredTransform | undefined;
+        if (!fdi || !base) return;
+        const edit = photoFit.offsets[fdi];
+        object.position.copy(base.position);
+        object.quaternion.copy(base.quaternion);
+        if (edit) {
+          object.position.add(new Vector3(...edit.position));
+          object.quaternion.multiply(new Quaternion().setFromEuler(new Euler(...edit.rotation)));
+        }
+        object.visible = !photoFit.absent.includes(fdi);
+      });
+    }, [model, photoFit]);
+
+    useEffect(() => {
+      if (!model || !photoFit || selectedFdi === undefined) return;
+      let tooth: Object3D | null = null;
+      if (selectedFdi) model.traverse((object) => {
+        if (isTooth(object) &&
+          fdiForToothId(String(object.userData.structureId || object.name || "")) === selectedFdi) {
+          tooth = object;
+        }
+      });
+      setSelected(tooth);
+    }, [model, Boolean(photoFit), selectedFdi]);
+
     const selectedLabel = labelFor(selected);
+    const selectedToothFdi = selected
+      ? fdiForToothId(String(selected.userData.structureId || selected.name || "")) : null;
 
     useEffect(() => {
       onSelectionChange?.(selectedLabel);
@@ -483,7 +541,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
             <Canvas
               camera={{ fov: 35, near: 0.01, far: 1000 }}
               dpr={[1, 1.5]}
-              onPointerMissed={() => setSelected(null)}
+              onPointerMissed={() => { setSelected(null); onSelectFdi?.(null); }}
             >
               <color attach="background" args={["#bfc1c9"]} />
               <ambientLight intensity={1.1} />
@@ -493,7 +551,10 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
               <SceneModel
                 model={model}
                 selected={selected}
-                onSelect={setSelected}
+                onSelect={(object) => {
+                  setSelected(object);
+                  onSelectFdi?.(fdiForToothId(String(object.userData.structureId || object.name || "")));
+                }}
               />
               <ViewerControls
                 model={model}
@@ -501,11 +562,9 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                 mode={mode}
                 view={view}
                 viewNonce={viewNonce}
+                onToothEdit={photoFit ? onPhotoToothEdit : undefined}
               />
-              <MovementAnimator
-                selected={selected}
-                animationNonce={animationNonce}
-              />
+              {!photoFit && <MovementAnimator selected={selected} animationNonce={animationNonce} />}
             </Canvas>
 
             <div className="clinical-viewer__hint">
@@ -515,7 +574,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
             <div className="clinical-viewer__controls">
               <div className="clinical-viewer__selection">
                 <span>Selected</span>
-                <strong>{selectedLabel || "Choose a tooth"}</strong>
+                <strong>{selectedToothFdi ? `FDI ${selectedToothFdi} · ${selectedLabel || "Tooth"}` : selectedLabel || "Choose a tooth"}</strong>
               </div>
 
               <div className="clinical-viewer__control-group">
@@ -539,26 +598,20 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                   className="viewer-mode-button"
                   type="button"
                   disabled={!selected}
-                  onClick={showInitial}
+                  onClick={photoFit && selectedToothFdi
+                    ? () => onPhotoToothEdit?.(selectedToothFdi, { position: [0, 0, 0], rotation: [0, 0, 0] })
+                    : showInitial}
                 >
-                  Initial
+                  {photoFit ? "Reset tooth" : "Initial"}
                 </button>
-                <button
-                  className="viewer-mode-button"
-                  type="button"
-                  disabled={!selected}
-                  onClick={showTarget}
-                >
-                  Target
-                </button>
-                <button
-                  className="viewer-preview-button"
-                  type="button"
-                  disabled={!selected}
-                  onClick={previewMovement}
-                >
-                  Preview movement
-                </button>
+                {!photoFit && (
+                  <>
+                    <button className="viewer-mode-button" type="button" disabled={!selected}
+                      onClick={showTarget}>Target</button>
+                    <button className="viewer-preview-button" type="button" disabled={!selected}
+                      onClick={previewMovement}>Preview movement</button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -568,7 +621,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
               target="_blank"
               rel="noreferrer"
             >
-              Demo dentition reference: BodyParts3D / DBCLS · CC BY-SA 2.1 JP · adapted by OrganUI
+              Generic dental reference: BodyParts3D / DBCLS · CC BY-SA 2.1 JP · adapted by OrganUI
             </a>
 
           </>
