@@ -1346,10 +1346,20 @@ a {
 }
 
 .ceph-tracing__analysis-column > section h3 {
-  margin: 0 0 8px;
+  margin: 0;
   color: #1e2837;
-  font-size: 0.78rem;
+  font-size: 0.83rem;
   font-weight: 750;
+}
+
+.ceph-tracing__results-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .ceph-tracing__analysis-column > section + section {
@@ -1504,6 +1514,74 @@ a {
   color: #263144;
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
+}
+
+.ceph-tracing__quality {
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid #dfe4eb;
+  border-radius: 10px;
+  background: #f8f9fb;
+}
+
+.ceph-tracing__quality-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ceph-tracing__quality-heading strong {
+  color: #263144;
+  font-size: 0.72rem;
+}
+
+.ceph-tracing__quality-heading .app-quiet-button {
+  width: fit-content;
+  min-height: 29px;
+  padding: 4px 9px;
+  font-size: 0.66rem;
+}
+
+.ceph-tracing__quality p {
+  margin: 0;
+  color: #586575;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.ceph-tracing__quality small {
+  display: block;
+  margin-top: 8px;
+  color: #788291;
+  font-size: 0.61rem;
+  line-height: 1.45;
+}
+
+.ceph-tracing__quality-flags {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ceph-tracing__quality-flags li {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.ceph-tracing__quality-flags span {
+  min-width: 0;
+  color: #465262;
+  font-size: 0.67rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .ceph-tracing__approval {
