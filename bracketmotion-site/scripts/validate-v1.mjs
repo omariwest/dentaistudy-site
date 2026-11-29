@@ -5,6 +5,10 @@ const app = read("../src/App.tsx");
 const css = read("../src/styles.css");
 const scan = read("../src/ScanWorkflow.tsx");
 const ceph = read("../src/CephAnalysis.tsx");
+const photoMatch = read("../src/photoMatch.ts");
+const photoWorkspace = read("../src/PhotoMatchWorkspace.tsx");
+const genericViewer = read("../src/ClinicalViewer.tsx");
+
 const cephWorker = read("../src/cephInference.worker.ts");
 const cephGeometry = read("../src/cephGeometry.ts");
 const clinicalAI = read("../supabase/functions/bracketmotion-clinical-reasoning/index.ts");
@@ -225,6 +229,34 @@ if (!cephEdits.includes('if (cephTrace?.approved) {') ||
 if (ceph.includes("Initial model download") || ceph.includes("Source and attribution")) {
   throw new Error("V1 validation failed: clinical workspace contains developer metadata.");
 }
+
+// R5: the routine five-photo path is first and uses clinician-correctable
+// reference anatomy. Legacy STL/PLY remains available but is no longer required.
+for (const [source, token, label] of [
+  [app, 'Five-photo model', 'photo-first 3D tab'],
+  [app, 'Advanced STL/PLY', 'optional legacy scan tab'],
+  [app, 'mode: "photo_3d_match"', 'five-photo AI request'],
+  [app, 'setPhotoFit(normalizePhotoMatch(result.match))', 'photo draft hydration'],
+  [app, 'photoMatchRequestRef.current += 1;', 'invalidation of stale draft'],
+  [app, 'onPhotoFitChange={updatePhotoFit}', 'clinician edit state'],
+  [app, 'photos={references}', 'single five-photo source'],
+  [photoWorkspace, 'Prepare 3D match', 'explicit AI trigger'],
+  [photoWorkspace, 'Approve 3D fit', 'explicit clinician approval'],
+  [photoWorkspace, 'Mark tooth absent', 'clinician-only missing tooth edit'],
+  [photoWorkspace, 'onPhotoToothEdit={isStages ? undefined : changeTooth}', 'interactive tooth correction'],
+  [photoWorkspace, 'Reference photographs', 'collapsible five-view reference'],
+  [photoMatch, 'fdiForToothId', 'valid tooth identification'],
+  [photoMatch, 'automatic', 'non-exact photo hint acknowledgement'],
+  [genericViewer, 'onToothEdit={photoFit ? onPhotoToothEdit : undefined}', 'shared generic tooth viewer'],
+  [genericViewer, 'CC BY-SA 2.1 JP', 'model source license'],
+  [scan, 'Scan and segmentation', 'retained advanced STL/PLY engine'],
+  [clinicalAI, 'body?.mode === "photo_3d_match"', 'server mode'],
+  [clinicalAI, 'clinical_plan_approved || !Array.isArray(input.photos)', 'server clinical approval gate'],
+  [clinicalAI, 'automatic_tooth_removal: false', 'no AI-driven tooth deletion'],
+  [clinicalAI, 'normalizePhotoMatch(generated)', 'server result validation'],
+  [css, '.photo-match__main {', 'bounded correction panel'],
+  [css, '@media (max-width: 1000px)', 'tablet layout'],
+]) requireText(source, token, label);
 
 const representativeFamilies = [
   {
