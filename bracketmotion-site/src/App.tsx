@@ -12,7 +12,7 @@ import {
 import type { ClinicalViewerHandle } from "./ClinicalViewer";
 import UiSelect from "./UiSelect";
 import NumberInput from "./NumberInput";
-import { cephAngles, type CephTrace } from "./cephGeometry";
+import { cephAngles, cephLandmarks, type CephPoint, type CephQualityReview, type CephTrace } from "./cephGeometry";
 import type {
   ScanPersistenceState,
   StageAiReviewResult,
@@ -542,6 +542,82 @@ async function checkCephRadiographView(file: File): Promise<CephRadiographView> 
   const view = result?.view;
   return view === "lateral_cephalogram" || view === "panoramic_radiograph" ||
     view === "other" ? view : "uncertain";
+}
+
+const reviewedCephLandmarks = ["S", "N", "A", "B", "Po", "Or", "Go", "Me"] as const;
+
+// Mark the actual CephViT predictions on a resized image. The AI reviews the
+// visible dot/anatomy correspondence; it never returns editable coordinates.
+async function prepareCephLandmarkReviewImage(
+  file: File, points: CephPoint[], width: number, height: number,
+) {
+  if (points.length !== cephLandmarks.length || width <= 0 || height <= 0) {
+    throw new Error("CEPH_REVIEW_POINTS_INVALID");
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 960 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("IMAGE_PROCESSING_UNAVAILABLE");
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "700 14px sans-serif";
+    for (const landmark of reviewedCephLandmarks) {
+      const point = points[cephLandmarks.indexOf(landmark)];
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) ||
+          point.x < 0 || point.x > width || point.y < 0 || point.y > height) {
+        throw new Error("CEPH_REVIEW_POINTS_INVALID");
+      }
+      const x = point.x * canvas.width / width;
+      const y = point.y * canvas.height / height;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#dc3348";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      const labelX = Math.max(3, Math.min(canvas.width - 28, x + 8));
+      const labelY = Math.max(17, Math.min(canvas.height - 4, y - 8));
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#161923";
+      ctx.strokeText(landmark, labelX, labelY);
+      ctx.fillStyle = "#fff18b";
+      ctx.fillText(landmark, labelX, labelY);
+    }
+    const data = canvas.toDataURL("image/jpeg", 0.68).split(",")[1] || "";
+    if (!data || data.length > 440_000) throw new Error("CEPH_REVIEW_IMAGE_TOO_LARGE");
+    return { mime_type: "image/jpeg", data };
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function reviewCephLandmarks(
+  file: File, points: CephPoint[], width: number, height: number,
+): Promise<CephQualityReview> {
+  const image = await prepareCephLandmarkReviewImage(file, points, width, height);
+  const result = await invokeBracketMotionClinicalReview({
+    mode: "ceph_landmark_review",
+    image,
+  });
+  const rawReview = result?.review;
+  const flags: CephQualityReview["flags"] = [];
+  for (const flag of Array.isArray(rawReview?.flags) ? rawReview.flags : []) {
+    if (!reviewedCephLandmarks.includes(flag?.landmark) ||
+        typeof flag?.reason !== "string" || !flag.reason.trim() ||
+        flags.some((item) => item.landmark === flag.landmark)) continue;
+    flags.push({ landmark: flag.landmark, reason: flag.reason.trim().slice(0, 180) });
+    if (flags.length >= reviewedCephLandmarks.length) break;
+  }
+  return {
+    assessment: flags.length ? "review_required" :
+      rawReview?.assessment === "no_obvious_issue" ? "no_obvious_issue" : "uncertain",
+    flags,
+  };
 }
 
 const facialPhotoSlots: Array<{ key: PhotoKey; title: string }> = [
@@ -1255,6 +1331,7 @@ function FindingsView({
             sessionActive={sessionActive}
             onSignIn={onSignIn}
             onCheckModality={checkCephRadiographView}
+            onReviewLandmarks={reviewCephLandmarks}
           />
         </Suspense>
       </section>
