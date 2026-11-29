@@ -111,6 +111,33 @@ if (!app.includes('mode: "ceph_modality_check"') ||
   throw new Error("V1 validation failed: panoramic/unknown radiographs must be rejected before CephViT.");
 }
 
+// R4: AI may flag image-grounded key-point concerns but cannot mutate geometry.
+if (!app.includes('mode: "ceph_landmark_review"') ||
+    !app.includes('ctx.strokeText(landmark') ||
+    !app.includes('onReviewLandmarks={reviewCephLandmarks}') ||
+    !ceph.includes('aiReview = await onReviewLandmarks(photo.file, points, width, height);') ||
+    !ceph.includes('if (request !== runRef.current) return;') ||
+    !ceph.includes('aiReview: { assessment: "stale", flags: [] }') ||
+    !ceph.includes('ceph-tracing__quality-flags') ||
+    !ceph.includes('Clinician approved') ||
+    !ceph.includes('onClick={() => void recheckLandmarks()}') ||
+    !cephGeometry.includes('export type CephQualityReview = {') ||
+    !css.includes('.ceph-tracing__results-heading {') ||
+    !css.includes('.ceph-tracing__quality {') ||
+    !clinicalAI.includes('responseJsonSchema: cephLandmarkReviewSchema') ||
+    !clinicalAI.includes('geometry_write_access: false') ||
+    !clinicalAI.includes('if (input.mode === "ceph_landmark_review") {') ||
+    !clinicalAI.includes('const assessment = flags.length > 0 ? "review_required"')) {
+  throw new Error("V1 validation failed: R4 non-mutating image-based landmark review is incomplete.");
+}
+const cephResultHandler = ceph.split('worker.onmessage = async')[1]?.split('worker.onerror =')[0] || "";
+if (!cephResultHandler.includes('setProgress("Reviewing landmark positions…");') ||
+    cephResultHandler.indexOf('setProgress("Reviewing landmark positions…");') >= cephResultHandler.indexOf('onTraceChange({') ||
+    cephResultHandler.includes('points: aiReview') ||
+    !ceph.includes('if (!current || busy) return;')) {
+  throw new Error("V1 validation failed: R4 landmark review must complete before display and cannot replace model points.");
+}
+
 const diagnosisSource = app.split("function FindingsView(")[1]?.split("function TreatmentPlanView(")[0] || "";
 const planSource = app.split("function TreatmentPlanView(")[1]?.split("function AuthDialog(")[0] || "";
 for (const [label, source, busy] of [
