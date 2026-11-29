@@ -76,8 +76,9 @@ for (const selector of [
   ".ai-review-card {", ".plan-blocked-card {", ".plan-strategy-grid {",
   ".plan-approval-panel {",
 ]) {
-  const start = css.indexOf(selector);
-  const end = css.indexOf("}", start);
+  // Match an actual top-level selector, not an earlier nested rule that ends in the same name.
+  const start = css.indexOf("\n" + selector);
+  const end = start < 0 ? -1 : css.indexOf("}", start);
   if (start < 0 || end < 0 || !css.slice(start, end).includes("width: min(1280px, 100%);")) {
     throw new Error(`V1 validation failed: workflow width is inconsistent (${selector}).`);
   }
