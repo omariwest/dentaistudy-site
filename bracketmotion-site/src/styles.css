@@ -1117,6 +1117,9 @@ a {
   min-height: 110px;
   flex: 1 1 auto;
 }
+.case-content-grid--records .case-photo-grid--radiographs .case-photo-slot__preview img {
+  object-fit: contain;
+}
 
 .case-content-grid--diagnosis > .case-content-column {
   height: 100%;
