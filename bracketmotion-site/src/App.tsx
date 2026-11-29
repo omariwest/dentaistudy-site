@@ -484,7 +484,7 @@ const clinicalFlow = [
     icon: <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" />,
   },
   {
-    label: "Setup", title: "3D Setup", detail: "Current scan-based workspace",
+    label: "Setup", title: "3D Setup", detail: "Photo-guided dental model",
     icon: <path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5M12 12v10" />,
   },
   {
@@ -774,10 +774,12 @@ type StoredRecordsState = {
 function ReadinessCard({
   planningReady,
   missingCount,
+  radiographsMissing,
   scopeIssue,
 }: {
   planningReady: boolean;
   missingCount: number;
+  radiographsMissing: number;
   scopeIssue: string;
 }) {
   if (scopeIssue) {
@@ -800,8 +802,8 @@ function ReadinessCard({
       </div>
       <p>
         {planningReady
-          ? "All five intraoral views are ready for clinical review."
-          : `${5 - missingCount} of 5 intraoral views complete. ${missingCount} ${missingCount === 1 ? "view" : "views"} remaining.` }
+          ? "Five intraoral views and both radiographs added."
+          : `${5 - missingCount}/5 intraoral · ${2 - radiographsMissing}/2 radiographs. Complete both sets to continue.` }
       </p>
     </div>
   );
@@ -872,6 +874,7 @@ function CaseRecordsView({
   photoError,
   planningReady,
   missingCount,
+  radiographsMissing,
   scopeIssue,
   onOpenFindings,
 }: {
@@ -884,6 +887,7 @@ function CaseRecordsView({
   photoError: string;
   planningReady: boolean;
   missingCount: number;
+  radiographsMissing: number;
   scopeIssue: string;
   onOpenFindings: () => void;
 }) {
@@ -903,6 +907,7 @@ function CaseRecordsView({
       <ReadinessCard
         planningReady={planningReady}
         missingCount={missingCount}
+        radiographsMissing={radiographsMissing}
         scopeIssue={scopeIssue}
       />
 
@@ -1047,6 +1052,7 @@ function FindingsView({
   diagnosisError,
   planningReady,
   missingCount,
+  radiographsMissing,
   cephPhoto,
   cephTrace,
   onCephTraceChange,
@@ -1068,6 +1074,7 @@ function FindingsView({
   diagnosisError: string;
   planningReady: boolean;
   missingCount: number;
+  radiographsMissing: number;
   cephPhoto?: CasePhoto;
   cephTrace: CephTrace | null;
   onCephTraceChange: (next: CephTrace | null) => void;
@@ -1093,6 +1100,7 @@ function FindingsView({
       <ReadinessCard
         planningReady={planningReady}
         missingCount={missingCount}
+        radiographsMissing={radiographsMissing}
         scopeIssue={scopeIssue}
       />
 
@@ -2295,7 +2303,8 @@ function ClinicalAppPage() {
   }, [planApproved]);
 
   const missingCount = intraoralPhotoSlots.filter((slot) => !photos[slot.key]).length;
-  const planningReady = missingCount === 0 && !scopeIssue;
+  const radiographsMissing = radiographSlots.filter((slot) => !photos[slot.key]).length;
+  const planningReady = missingCount === 0 && radiographsMissing === 0 && !scopeIssue;
   const cephVerified = Boolean(
     photos.ceph && cephTrace?.approved && cephTrace.modalityVerified === true &&
     cephTrace.imageUrl === photos.ceph.previewUrl && cephAngles(cephTrace.points),
@@ -2567,6 +2576,7 @@ function ClinicalAppPage() {
       return next;
     });
     if (key === "ceph") setCephTrace(null);
+    if (!file && (key === "pano" || key === "ceph")) setActiveSection("Case");
     if (intraoralPhotoSlots.some((slot) => slot.key === key)) {
       photoMatchRequestRef.current += 1;
       setPhotoMatchLoading(false);
@@ -2661,6 +2671,11 @@ function ClinicalAppPage() {
   const openSection = (section: ClinicalSection) => {
     setShowCaseHub(false);
     setShowSettings(false);
+
+    if (section !== "Case" && !planningReady) {
+      setActiveSection("Case");
+      return;
+    }
 
     if ((section === "Plan" || section === "Setup" || section === "Stages") && !canOpenTreatment) {
       setActiveSection("Findings");
@@ -3009,7 +3024,7 @@ function ClinicalAppPage() {
       return;
     }
     if (!planningReady) {
-      setDiagnosisError("Add all five intraoral photographs first.");
+      setDiagnosisError("Add all five intraoral photographs and both radiographs before preparing a diagnosis.");
       return;
     }
     const request = ++diagnosisRequestRef.current;
@@ -3466,6 +3481,7 @@ function ClinicalAppPage() {
               photoError={photoError}
               planningReady={planningReady}
               missingCount={missingCount}
+              radiographsMissing={radiographsMissing}
               scopeIssue={scopeIssue}
               onOpenFindings={() => setActiveSection("Findings")}
             />
@@ -3504,6 +3520,7 @@ function ClinicalAppPage() {
               diagnosisError={diagnosisError}
               planningReady={planningReady}
               missingCount={missingCount}
+              radiographsMissing={radiographsMissing}
             />
           ) : activeSection === "Plan" ? (
             <TreatmentPlanView
@@ -3550,7 +3567,7 @@ function ClinicalAppPage() {
             <div className="app-inspector__header">
               <div>
                 <span>{showCaseHub ? "Cases" : activeSection} status</span>
-                <strong>{scopeIssue ? "Planning blocked" : !planningReady ? "Photos incomplete" : planApproved ? "Plan approved" : diagnosis.approved ? "Diagnosis approved" : "Ready for diagnosis"}</strong>
+                <strong>{scopeIssue ? "Planning blocked" : !planningReady ? "Records incomplete" : planApproved ? "Plan approved" : diagnosis.approved ? "Diagnosis approved" : "Ready for diagnosis"}</strong>
               </div>
             </div>
 
