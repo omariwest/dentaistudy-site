@@ -202,7 +202,27 @@ const treatmentSuggestionsSchema = {
   required: ["problem_list", "goals", "options", "missing_information"],
 };
 
-type ReviewMode = "diagnosis_draft" | "treatment_suggestions" | "plan_review" | "stage_review";
+type ReviewMode = "diagnosis_draft" | "treatment_suggestions" | "plan_review" | "stage_review" | "ceph_modality_check";
+
+const cephModalitySchema = {
+  type: "object",
+  properties: {
+    view: {
+      type: "string",
+      enum: ["lateral_cephalogram", "panoramic_radiograph", "other", "uncertain"],
+    },
+    confidence: { type: "string", enum: ["high", "uncertain"] },
+  },
+  required: ["view", "confidence"],
+};
+
+function sanitizeCephImage(image: any): { mime_type: "image/jpeg"; data: string } | null {
+  const data = image?.data;
+  if (image?.mime_type !== "image/jpeg" || typeof data !== "string" ||
+      data.length < 100 || data.length > 440_000 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
+  return { mime_type: "image/jpeg", data };
+}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -285,10 +305,12 @@ function normalizeOutput(value: any) {
 
 function sanitizeInput(body: any) {
   const mode: ReviewMode =
+    body?.mode === "ceph_modality_check" ? "ceph_modality_check" :
     body?.mode === "diagnosis_draft" ? "diagnosis_draft" : body?.mode === "treatment_suggestions" ? "treatment_suggestions" : body?.mode === "stage_review" ? "stage_review" : "plan_review";
 
   return {
     mode,
+    ceph_image: mode === "ceph_modality_check" ? sanitizeCephImage(body?.image) : null,
     photos: mode === "diagnosis_draft" ? sanitizePhotos(body?.photos) : [],
     case_details: {
       age: cleanText(body?.case_details?.age, 24),
@@ -353,6 +375,9 @@ function sanitizeInput(body: any) {
 }
 
 function enforceGates(input: ReturnType<typeof sanitizeInput>) {
+  if (input.mode === "ceph_modality_check") {
+    return input.ceph_image ? "" : "A valid, resized JPEG radiograph is required for image type verification.";
+  }
   if (!input.gates.planning_ready) {
     return "Complete the five photographs and required clinical review before generating a draft.";
   }
@@ -378,6 +403,29 @@ function enforceGates(input: ReturnType<typeof sanitizeInput>) {
 
 async function callGemini(model: string, input: ReturnType<typeof sanitizeInput>) {
   if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY_MISSING");
+
+  if (input.mode === "ceph_modality_check") {
+    if (!input.ceph_image) throw new Error("CEPH_IMAGE_MISSING");
+    const classificationBody = {
+      systemInstruction: {
+        parts: [{ text: "You are a radiographic VIEW classifier, not a diagnostic interpreter. Examine only the actual image pixels, not labels, file names, or claims from the caller. A lateral cephalogram shows a side-profile skull with cranial base, facial profile and cervical spine superimposed in lateral projection. A panoramic radiograph shows both dental arches and bilateral jaw structures in a curved full-jaw overview; it is not a lateral cephalogram. Return panoramic_radiograph for an evident panoramic view, other for frontal skull/CBCT/photograph/other modality, and uncertain if cropped, low-resolution or ambiguous. Set view to lateral_cephalogram and confidence to high ONLY for an unmistakable lateral projection of the skull. When unsure, return uncertain. Never infer diagnosis or landmark coordinates. Return only valid schema JSON." }],
+      },
+      contents: [{
+        role: "user",
+        parts: [
+          { text: "Classify this image view for an automatic lateral cephalometric tracing gate. No clinical interpretation." },
+          { inlineData: { mimeType: input.ceph_image.mime_type, data: input.ceph_image.data } },
+        ],
+      }],
+      generationConfig: {
+        maxOutputTokens: 180,
+        thinkingConfig: model.startsWith("gemini-3") ? { thinkingLevel: "low" } : { thinkingBudget: 0 },
+        responseMimeType: "application/json",
+        responseJsonSchema: cephModalitySchema,
+      },
+    };
+    return await sendGeminiRequest(model, classificationBody);
+  }
 
   const sourceBlock = sourceNotes
     .map((source) => `[${source.id}] ${source.label}\n${source.note}`)
@@ -456,6 +504,10 @@ ${JSON.stringify(clinicalCase)}`;
     },
   };
 
+  return await sendGeminiRequest(model, body);
+}
+
+async function sendGeminiRequest(model: string, body: unknown) {
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -603,6 +655,13 @@ Deno.serve(async (req: Request) => {
     console.info("BRACKETMOTION_AI_START", input.mode);
     const generated = await generateReview(input);
     console.info("BRACKETMOTION_AI_DONE", input.mode);
+    if (input.mode === "ceph_modality_check") {
+      const allowed = ["lateral_cephalogram", "panoramic_radiograph", "other", "uncertain"];
+      const rawView = allowed.includes(generated?.view) ? generated.view : "uncertain";
+      const view = rawView === "lateral_cephalogram" && generated?.confidence !== "high"
+        ? "uncertain" : rawView;
+      return json({ view, clinician_review_required: true });
+    }
     if (input.mode === "treatment_suggestions") {
       return json({
         suggestions: normalizeTreatmentSuggestions(generated),
