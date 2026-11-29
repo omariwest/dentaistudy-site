@@ -360,7 +360,7 @@ export default function CephAnalysis({
           ) : (
             <section className="ceph-tracing__empty-result" aria-label="Measurements">
               <h3>Measurements</h3>
-              <p>Available after landmark detection.</p>
+              <p>Detect and review landmarks to view measurements.</p>
             </section>
           )}
 
