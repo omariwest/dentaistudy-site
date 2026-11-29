@@ -136,14 +136,6 @@ export default function PhotoMatchWorkspace({
           <div className="photo-match__panel-heading">
             <strong>{isStages ? "Appliance preview" : "Tooth controls"}</strong>
           </div>
-          <div className="photo-match__layer-settings">
-            <label><input type="checkbox" checked={showGingiva}
-              onChange={(event) => setShowGingiva(event.target.checked)} /> Gingiva</label>
-            <label><input type="checkbox" checked={showBrackets}
-              onChange={(event) => setShowBrackets(event.target.checked)} /> Brackets</label>
-            <label><input type="checkbox" checked={showArchwire}
-              onChange={(event) => setShowArchwire(event.target.checked)} /> Archwire</label>
-          </div>
           <label className="photo-match__field">
             <span>Selected tooth · FDI</span>
             <UiSelect
@@ -153,6 +145,14 @@ export default function PhotoMatchWorkspace({
               onChange={(value) => setSelectedFdi(value === "Choose tooth" ? null : value)}
             />
           </label>
+          <div className="photo-match__layer-settings">
+            <label><input type="checkbox" checked={showGingiva}
+              onChange={(event) => setShowGingiva(event.target.checked)} /> Gingiva</label>
+            <label><input type="checkbox" checked={showBrackets}
+              onChange={(event) => setShowBrackets(event.target.checked)} /> Brackets</label>
+            <label><input type="checkbox" checked={showArchwire}
+              onChange={(event) => setShowArchwire(event.target.checked)} /> Archwire</label>
+          </div>
           {selectedFdi && (
             <div className="photo-match__selected">
               <strong>Tooth {selectedFdi}</strong>
