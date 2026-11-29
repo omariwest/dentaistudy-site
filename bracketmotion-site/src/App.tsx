@@ -808,7 +808,7 @@ function ReadinessCard({
       <p>
         {planningReady
           ? "Five intraoral views, three facial views and both radiographs are ready."
-          : `${5 - missingCount}/5 intraoral · ${3 - facialMissing}/3 facial · ${2 - radiographsMissing}/2 radiographs${caseDetailsReady ? "" : " · Complete age, patient stage and chief complaint."}` }
+          : `${5 - missingCount}/5 intraoral · ${3 - facialMissing}/3 facial · ${2 - radiographsMissing}/2 radiographs${caseDetailsReady ? "" : " · Complete patient label, age, stage and chief complaint."}` }
       </p>
     </div>
   );
@@ -2325,7 +2325,7 @@ function ClinicalAppPage() {
   const caseDetailsReady = /^\d{1,3}$/.test(caseDetails.age.trim()) &&
     Number(caseDetails.age) >= 12 && Number(caseDetails.age) <= 110 &&
     caseDetails.patientStage !== "Not specified" &&
-    Boolean(caseDetails.chiefComplaint.trim());
+    Boolean(caseLabel.trim()) && Boolean(caseDetails.chiefComplaint.trim());
   const planningReady = missingCount === 0 && facialMissing === 0 &&
     radiographsMissing === 0 && caseDetailsReady && !scopeIssue;
   const cephVerified = Boolean(
