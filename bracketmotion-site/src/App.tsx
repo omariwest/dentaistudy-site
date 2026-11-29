@@ -2357,6 +2357,16 @@ function ClinicalAppPage() {
   const previousUserIdRef = useRef<string | null>(null);
   const online = useOnlineStatus();
 
+  // Any upstream clinical-plan edit withdraws photo-fit approval and cancels
+  // an in-flight match, without discarding clinician tooth corrections.
+  useEffect(() => {
+    if (planApproved) return;
+    photoMatchRequestRef.current += 1;
+    setPhotoMatchLoading(false);
+    setPhotoFit((current) =>
+      current?.approved ? { ...current, approved: false } : current);
+  }, [planApproved]);
+
   const missingCount = intraoralPhotoSlots.filter((slot) => !photos[slot.key]).length;
   const planningReady = missingCount === 0 && !scopeIssue;
   const cephVerified = Boolean(
