@@ -763,6 +763,7 @@ type DiagnosisReviewResult = {
   case_summary?: string;
   clinical_assessment?: string;
   missing_information?: string[];
+  structured_findings?: Partial<FindingsState>;
 };
 
 type StoredRecordsState = {
@@ -1490,7 +1491,7 @@ function TreatmentPlanView({
         {suggestionsError && <div className="ai-review-error" role="alert">{suggestionsError}</div>}
       </section>
 
-      <section className="case-section" aria-labelledby="problem-list-title">
+      <section className="case-section" aria-labelledby="problem-list-title" aria-busy={suggestionsLoading}>
         <div className="case-section__heading"><div><h2 id="problem-list-title">Problem list and treatment goals</h2></div></div>
         <div className="plan-objectives-grid">
           <label>
@@ -3056,15 +3057,23 @@ function ClinicalAppPage() {
     setDiagnosisError("");
 
     try {
-      const photoInputs = await Promise.all(intraoralPhotoSlots.map(async (slot) => {
-        const photo = photos[slot.key];
-        if (!photo) throw new Error("MISSING_INTRAORAL_PHOTO");
-        return { slot: slot.key, ...await prepareDiagnosisPhoto(photo.file) };
-      }));
+      const [photoInputs, additionalPhotoInputs] = await Promise.all([
+        Promise.all(intraoralPhotoSlots.map(async (slot) => {
+          const photo = photos[slot.key];
+          if (!photo) throw new Error("MISSING_INTRAORAL_PHOTO");
+          return { slot: slot.key, ...await prepareDiagnosisPhoto(photo.file) };
+        })),
+        Promise.all([...facialPhotoSlots, ...radiographSlots].map(async (slot) => {
+          const photo = photos[slot.key];
+          if (!photo) throw new Error("MISSING_CLINICAL_PHOTO");
+          return { slot: slot.key, ...await prepareDiagnosisPhoto(photo.file) };
+        })),
+      ]);
       if (request !== diagnosisRequestRef.current) return;
       const result = await invokeBracketMotionClinicalReview({
         ...buildAiPayload("diagnosis_draft"),
         photos: photoInputs,
+        additional_photos: additionalPhotoInputs,
         plan: {},
         setup: {},
         mechanics: {},
@@ -3076,6 +3085,21 @@ function ClinicalAppPage() {
       if (!summary || !interpretation) throw new Error("AI_EMPTY_DIAGNOSIS");
 
       invalidateTreatmentSelection();
+      const structured = review?.structured_findings;
+      if (structured && typeof structured === "object") {
+        setFindings((current) => {
+          const next = { ...current };
+          for (const field of Object.keys(emptyFindings) as Array<keyof FindingsState>) {
+            const value = structured[field];
+            // Preserve all already-entered clinician values when a draft is generated again.
+            if (typeof value === "string" && value.trim() &&
+                (!next[field].trim() || next[field] === "Not assessed")) {
+              next[field] = value.trim();
+            }
+          }
+          return next;
+        });
+      }
       setDiagnosis({
         summary,
         interpretation,
@@ -3115,8 +3139,17 @@ function ClinicalAppPage() {
 
     try {
       const payload = buildAiPayload("treatment_suggestions");
+      const additionalPhotoInputs = await Promise.all(
+        [...facialPhotoSlots, ...radiographSlots].map(async (slot) => {
+          const photo = photos[slot.key];
+          if (!photo) throw new Error("MISSING_CLINICAL_PHOTO");
+          return { slot: slot.key, ...await prepareDiagnosisPhoto(photo.file) };
+        }),
+      );
+      if (request !== suggestionRequestRef.current) return;
       const result = await invokeBracketMotionClinicalReview({
         ...payload,
+        additional_photos: additionalPhotoInputs,
         diagnosis: {
           summary: diagnosis.summary,
           interpretation: diagnosis.interpretation,
