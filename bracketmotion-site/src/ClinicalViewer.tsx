@@ -367,7 +367,7 @@ function ViewerControls({
     orbit.target.copy(bounds.center);
     camera.position
       .copy(bounds.center)
-      .add(direction.multiplyScalar(bounds.radius * 3.15));
+      .add(direction.multiplyScalar(bounds.radius * 2.55));
     camera.lookAt(bounds.center);
     orbit.update();
   }, [bounds.center, bounds.radius, camera, view, viewNonce]);
@@ -659,17 +659,9 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                 </button>
               ))}
             </div>
-            <div className="clinical-viewer__hint">
-              Drag to orbit · scroll to zoom · click a tooth to inspect
-            </div>
-
+            {!readOnly && selected && (
             <div className="clinical-viewer__controls">
-              <div className="clinical-viewer__selection">
-                <span>Selected</span>
-                <strong>{selectedToothFdi ? `FDI ${selectedToothFdi} · ${selectedLabel || "Tooth"}` : selectedLabel || "Choose a tooth"}</strong>
-              </div>
-
-              {!readOnly && <div className="clinical-viewer__control-group">
+              <div className="clinical-viewer__control-group">
                 <button
                   className={`viewer-mode-button${mode === "translate" ? " is-active" : ""}`}
                   type="button"
@@ -704,8 +696,9 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                       onClick={previewMovement}>Preview movement</button>
                   </>
                 )}
-              </div>}
+              </div>
             </div>
+            )}
 
             <a
               className="clinical-viewer__credit"
