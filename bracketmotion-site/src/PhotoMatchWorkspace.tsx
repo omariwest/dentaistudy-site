@@ -66,22 +66,19 @@ export default function PhotoMatchWorkspace({
     <div className="photo-match">
       <header className="photo-match__header">
         <div>
-          <h2>{isStages ? "Mechanics workspace" : "Photo-guided 3D workspace"}</h2>
-          <p>{isStages
-            ? "Fixed-appliance illustration on the clinician-reviewed dental arrangement"
-            : "Five intraoral views · editable reference dentition · clinician approval"}</p>
+          <h2>{isStages ? "Mechanics" : "3D Setup"}</h2>
         </div>
         <div className="photo-match__header-actions">
           {!isStages && (
             <button type="button" className="app-primary-action" disabled={loading || photos.length !== 5}
               aria-busy={loading} onClick={fit ? () => setConfirmReplacement(true) : onPrepare}>
               {loading ? "Matching photographs…" :
-                fit ? "Regenerate 3D match" : "Prepare 3D match"}
+                fit ? "Regenerate" : "Prepare 3D match"}
             </button>
           )}
-          <span className={fit?.approved ? "photo-match__state is-approved" : "photo-match__state"}>
+          {fit && <span className={fit.approved ? "photo-match__state is-approved" : "photo-match__state"}>
             {fitLabel}
-          </span>
+          </span>}
         </div>
       </header>
 
@@ -111,9 +108,7 @@ export default function PhotoMatchWorkspace({
             {photos.map((photo) => (
               <figure key={photo.key}>
                 <img src={photo.previewUrl} alt={photo.title} />
-                <figcaption>
-                  <span>{photo.title}</span><span aria-label="Available" title="Available">✓</span>
-                </figcaption>
+                <figcaption>{photo.title}</figcaption>
               </figure>
             ))}
           </div>
@@ -123,16 +118,6 @@ export default function PhotoMatchWorkspace({
         </aside>
 
         <section className="photo-match__scene" aria-label="Interactive three-dimensional dental model">
-          <div className="photo-match__scene-heading">
-            <div>
-              <strong>3D dental model</strong>
-              <span>{fit?.source === "five_intraoral_photos"
-                ? "Photo-guided approximation" : "Generic reference anatomy"}</span>
-            </div>
-            <span className="photo-match__scene-badge">
-              {fit?.approved ? "Reviewed" : fit ? "Editable draft" : "Reference only"}
-            </span>
-          </div>
           <div className="photo-match__model">
             <ClinicalViewer
               photoFit={displayFit}
@@ -145,26 +130,19 @@ export default function PhotoMatchWorkspace({
               onPhotoToothEdit={isStages || !fit ? undefined : moveTooth}
             />
           </div>
-          <div className="photo-match__scene-footer">
-            <strong>{selectedFdi ? `FDI ${selectedFdi} selected` : "Select any tooth in the model"}</strong>
-            <span>Adjustments are visual estimates, not measured tooth positions.</span>
-          </div>
         </section>
 
         <aside className="photo-match__panel" aria-label="3D fit tools">
           <div className="photo-match__panel-heading">
-            <strong>{isStages ? "Appliance preview" : "Model adjustments"}</strong>
-            <span>Clinician controls</span>
+            <strong>{isStages ? "Appliance preview" : "Tooth controls"}</strong>
           </div>
           <div className="photo-match__layer-settings">
-            <strong>Display layers</strong>
             <label><input type="checkbox" checked={showGingiva}
               onChange={(event) => setShowGingiva(event.target.checked)} /> Gingiva</label>
             <label><input type="checkbox" checked={showBrackets}
               onChange={(event) => setShowBrackets(event.target.checked)} /> Brackets</label>
             <label><input type="checkbox" checked={showArchwire}
               onChange={(event) => setShowArchwire(event.target.checked)} /> Archwire</label>
-            <small>Brackets and wire are illustrative, not a prescription or force simulation.</small>
           </div>
           <label className="photo-match__field">
             <span>Selected tooth · FDI</span>
@@ -190,8 +168,6 @@ export default function PhotoMatchWorkspace({
           )}
           {!fit && !isStages && (
             <div className="photo-match__start">
-              <strong>Reference model ready</strong>
-              <p>The generic dentition is visible. Prepare a photo-based draft, or start a manual correction.</p>
               <button type="button" className="app-quiet-button" onClick={onStartReference}>
                 Start manual fit
               </button>
@@ -199,12 +175,12 @@ export default function PhotoMatchWorkspace({
           )}
           {fit && (
             <>
-              <div className="photo-match__arch">
-                <div><span>Upper arch</span><strong>{fit.upperArch}</strong></div>
-                <div><span>Lower arch</span><strong>{fit.lowerArch}</strong></div>
-              </div>
-              <div className="photo-match__observations">
-                <strong>Photographic findings</strong>
+              <details className="photo-match__observations">
+                <summary>Photo findings ({fit.observations.length})</summary>
+                <div className="photo-match__arch">
+                  <div><span>Upper</span><strong>{fit.upperArch}</strong></div>
+                  <div><span>Lower</span><strong>{fit.lowerArch}</strong></div>
+                </div>
                 {fit.source === "unmodified_reference" && (
                   <p>Manual reference only. No automated matching was performed.</p>
                 )}
@@ -221,7 +197,7 @@ export default function PhotoMatchWorkspace({
                     ))}
                   </ul>
                 ) : <p>No reliable tooth-specific differences identified.</p>}
-              </div>
+              </details>
             </>
           )}
           {!isStages && fit && (
@@ -229,7 +205,7 @@ export default function PhotoMatchWorkspace({
               <label>
                 <input type="checkbox" checked={reviewConfirmed}
                   onChange={(event) => setReviewConfirmed(event.target.checked)} />
-                <span>I checked this model against the five photographs.</span>
+                <span>Reviewed against five photos</span>
               </label>
               <button type="button" className="app-primary-action"
                 disabled={!canApprove || !reviewConfirmed || fit.approved || loading}
@@ -239,21 +215,12 @@ export default function PhotoMatchWorkspace({
             </div>
           )}
           {isStages && (
-            <p className="photo-match__notice">Appliance view is illustrative only. Tooth movement and orthodontic force simulation are not available here.</p>
+            <p className="photo-match__notice">Illustration only. No force or movement prediction.</p>
           )}
         </aside>
       </div>
 
-      <div className="photo-match__overview" aria-label="Photo matching progress">
-        <div><span>01</span><strong>Records</strong><small>{photos.length} / 5 views</small></div>
-        <div><span>02</span><strong>Reference</strong><small>28 editable crowns</small></div>
-        <div><span>03</span><strong>Photo match</strong><small>{fit?.source === "five_intraoral_photos" ? "Draft prepared" : "Not generated"}</small></div>
-        <div><span>04</span><strong>Clinician review</strong><small>{fit?.approved ? "Approved" : "Required"}</small></div>
-      </div>
-      <p className="photo-match__disclosure">
-        Illustration based on generic anatomy, not a digital impression or patient-specific 3D reconstruction.
-        {" "}BodyParts3D / DBCLS · CC BY-SA 2.1 JP · adapted by OrganUI.
-      </p>
+
     </div>
   );
 }
