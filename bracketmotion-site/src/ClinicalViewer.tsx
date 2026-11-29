@@ -10,6 +10,7 @@ import {
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   Box3,
+  CatmullRomCurve3,
   Group,
   Mesh,
   Euler,
@@ -48,6 +49,9 @@ type Props = {
   selectedFdi?: string | null;
   onSelectFdi?: (fdi: string | null) => void;
   readOnly?: boolean;
+  showGingiva?: boolean;
+  showBrackets?: boolean;
+  showArchwire?: boolean;
 };
 
 function isTooth(object: Object3D) {
@@ -158,6 +162,65 @@ function SceneModel({
         onSelect(event.object);
       }}
     />
+  );
+}
+
+// Visual-only crown-surface illustration, not a clinical bonding or force prescription.
+function ApplianceIllustration({
+  model, fit, brackets, archwire,
+}: {
+  model: Group;
+  fit: PhotoMatchState | null;
+  brackets: boolean;
+  archwire: boolean;
+}) {
+  const surfaces = useMemo(() => {
+    const upper: Array<{ id: string; point: Vector3; size: number }> = [];
+    const lower: Array<{ id: string; point: Vector3; size: number }> = [];
+    model.updateWorldMatrix(true, true);
+    model.traverse((object) => {
+      if (!(object instanceof Mesh) || !isTooth(object)) return;
+      const fdi = fdiForToothId(String(object.userData.structureId || object.name || ""));
+      if (!fdi || fit?.absent.includes(fdi)) return;
+      const bounds = new Box3().setFromObject(object);
+      if (bounds.isEmpty()) return;
+      const point = bounds.getCenter(new Vector3());
+      const extent = bounds.getSize(new Vector3());
+      const size = Math.max(0.003, Math.min(extent.x, extent.y) * 0.3);
+      point.z = bounds.max.z + size * 0.17;
+      (Number(fdi[0]) <= 2 ? upper : lower).push({ id: fdi, point, size });
+    });
+    upper.sort((a, b) => a.point.x - b.point.x);
+    lower.sort((a, b) => a.point.x - b.point.x);
+    return [upper, lower];
+  }, [model, fit]);
+  const curves = useMemo(() => surfaces.flatMap((arch, index) => {
+    if (arch.length < 3) return [];
+    const curve = new CatmullRomCurve3(arch.map((entry) => entry.point));
+    const thickness = Math.max(0.002, arch.reduce((sum, t) => sum + t.size, 0) / arch.length * 0.13);
+    return [{ id: String(index), curve, thickness }];
+  }), [surfaces]);
+  return (
+    <group>
+      {brackets && surfaces.flatMap((arch) => arch.map(({ id, point, size }) => (
+        <group key={id} position={point}>
+          <mesh raycast={() => {}}>
+            <boxGeometry args={[size * 1.25, size * 0.86, size * 0.44]} />
+            <meshStandardMaterial color="#c4c8ce" metalness={0.73} roughness={0.3} />
+          </mesh>
+          <mesh raycast={() => {}} position={[0, 0, size * 0.3]}>
+            <boxGeometry args={[size * 0.93, size * 0.24, size * 0.2]} />
+            <meshStandardMaterial color="#697381" metalness={0.76} roughness={0.26} />
+          </mesh>
+        </group>
+      )))}
+      {archwire && curves.map(({ id, curve, thickness }) => (
+        <mesh key={id} raycast={() => {}}>
+          <tubeGeometry args={[curve, 72, thickness, 8, false]} />
+          <meshStandardMaterial color="#aab6c2" metalness={0.78} roughness={0.25} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
@@ -395,7 +458,8 @@ function MovementAnimator({
 
 const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
   function ClinicalViewer({
-    onSelectionChange, photoFit, onPhotoToothEdit, selectedFdi, onSelectFdi, readOnly = false,
+    onSelectionChange, photoFit, onPhotoToothEdit, selectedFdi, onSelectFdi,
+    readOnly = false, showGingiva = true, showBrackets = false, showArchwire = false,
   }, ref) {
     const [model, setModel] = useState<Group | null>(null);
     const [selected, setSelected] = useState<Object3D | null>(null);
@@ -448,6 +512,13 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
         if (loaded) disposeModel(loaded);
       };
     }, []);
+
+    useEffect(() => {
+      if (!model) return;
+      model.traverse((object) => {
+        if (isReferenceGingiva(object)) object.visible = showGingiva;
+      });
+    }, [model, showGingiva]);
 
     // Changes are visual suggestions on a generic source model, not a patient-specific mesh.
     useEffect(() => {
@@ -528,13 +599,13 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
         {loading && (
           <div className="clinical-viewer__message" role="status">
             <span className="clinical-loader" aria-hidden="true" />
-            <strong>Loading demo reference</strong>
+            <strong>Loading dental reference</strong>
           </div>
         )}
 
         {error && (
           <div className="clinical-viewer__message is-error" role="alert">
-            <strong>3D demo unavailable</strong>
+            <strong>3D reference unavailable</strong>
             <span>{error}</span>
           </div>
         )}
@@ -546,7 +617,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
               dpr={[1, 1.5]}
               onPointerMissed={() => { setSelected(null); onSelectFdi?.(null); }}
             >
-              <color attach="background" args={["#bfc1c9"]} />
+              <color attach="background" args={["#edf1f7"]} />
               <ambientLight intensity={1.1} />
               <hemisphereLight args={["#fffdf8", "#8b91a0", 1.6]} />
               <directionalLight position={[-4, 6, 7]} intensity={2.4} />
@@ -558,6 +629,10 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                   setSelected(object);
                   onSelectFdi?.(fdiForToothId(String(object.userData.structureId || object.name || "")));
                 }}
+              />
+              <ApplianceIllustration
+                model={model} fit={photoFit ?? null}
+                brackets={showBrackets} archwire={showArchwire}
               />
               <ViewerControls
                 model={model}
@@ -571,8 +646,21 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
               {!photoFit && <MovementAnimator selected={selected} animationNonce={animationNonce} />}
             </Canvas>
 
+            <div className="clinical-viewer__views" role="group" aria-label="3D camera view">
+              {(["Front", "Right", "Left", "Upper", "Lower"] as const).map((cameraView) => (
+                <button type="button" key={cameraView}
+                  className={cameraView === view ? "is-active" : ""}
+                  aria-pressed={cameraView === view}
+                  onClick={() => {
+                    setView(cameraView);
+                    setViewNonce((value) => value + 1);
+                  }}>
+                  {cameraView}
+                </button>
+              ))}
+            </div>
             <div className="clinical-viewer__hint">
-              Drag to rotate · wheel to zoom · right-drag to pan · click a tooth
+              Drag to orbit · scroll to zoom · click a tooth to inspect
             </div>
 
             <div className="clinical-viewer__controls">
