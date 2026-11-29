@@ -167,11 +167,9 @@ export default function PhotoMatchWorkspace({
             </div>
           )}
           {!fit && !isStages && (
-            <div className="photo-match__start">
-              <button type="button" className="app-quiet-button" onClick={onStartReference}>
-                Start manual fit
-              </button>
-            </div>
+            <button type="button" className="app-quiet-button" onClick={onStartReference}>
+              Start manual fit
+            </button>
           )}
           {fit && (
             <>
