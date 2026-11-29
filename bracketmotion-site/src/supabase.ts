@@ -100,8 +100,10 @@ export async function saveBracketMotionCase(
     plan: unknown;
     plan_approved: boolean;
     setup_approved: boolean;
-    scan_state: unknown;
-    stage_state: unknown;
+    // Historical columns remain in existing rows. Photo-first saves never
+    // overwrite retired data or expose its former upload workflow.
+    scan_state?: unknown;
+    stage_state?: unknown;
   },
 ) {
   const { error } = await supabase
