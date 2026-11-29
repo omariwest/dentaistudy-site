@@ -1380,6 +1380,18 @@ a {
   text-align: center;
 }
 
+.ceph-tracing__empty-result.is-loading {
+  background: linear-gradient(105deg, #eef1f6 8%, #fafbff 36%, #e5eaf2 50%, #fafbff 64%, #eef1f6 92%);
+  background-size: 240% 100%;
+  animation: clinical-action-shimmer 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ceph-tracing__empty-result.is-loading {
+    animation: none;
+  }
+}
+
 .ceph-tracing__analysis-column > .ceph-tracing__empty-result h3 {
   margin: 0;
   color: #656f7f;
@@ -5338,6 +5350,38 @@ a {
   color: #596473;
   font-size: 0.69rem;
   font-weight: 700;
+}
+
+.plan-options-empty {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.plan-options-empty > div {
+  min-width: 0;
+}
+
+.plan-options-empty strong {
+  display: block;
+  color: #27303b;
+  font-size: 0.78rem;
+  font-weight: 740;
+}
+
+.plan-options-empty p {
+  margin: 5px 0 0;
+  color: #748091;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.plan-options-empty > .app-quiet-button {
+  flex: 0 0 auto;
+  width: fit-content;
 }
 
 .plan-strategy-grid {
