@@ -331,20 +331,31 @@ function cleanSourceIds(value: unknown) {
   return cleanStringArray(value, 8).filter((id) => allowedSourceIds.has(id as never));
 }
 
+// Source IDs are for structured audit metadata only, never narrative prose.
+// Keep legitimate clinical writing and all separately validated source_ids.
+function cleanClinicalProse(value: unknown, max = MAX_TEXT_CHARS) {
+  return cleanText(value, max)
+    .replace(/\s*\[\s*PROFFIT_2025_[A-Z0-9_]+(?:\s*[,;]\s*PROFFIT_2025_[A-Z0-9_]+)*\s*\]/g, "")
+    .replace(/\s+([.,;:])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 function normalizeTreatmentSuggestions(value: any) {
   return {
-    problem_list: cleanText(value?.problem_list, 1700),
-    goals: cleanText(value?.goals, 1700),
+    problem_list: cleanClinicalProse(value?.problem_list, 1700),
+    goals: cleanClinicalProse(value?.goals, 1700),
     options: Array.isArray(value?.options)
       ? value.options.slice(0, 3).map((item: any) => ({
-          title: cleanText(item?.title, 180),
-          aims: cleanText(item?.aims, 1300),
-          mechanics: cleanText(item?.mechanics, 1600),
-          checks: cleanText(item?.checks, 1600),
+          title: cleanClinicalProse(item?.title, 180),
+          aims: cleanClinicalProse(item?.aims, 1300),
+          mechanics: cleanClinicalProse(item?.mechanics, 1600),
+          checks: cleanClinicalProse(item?.checks, 1600),
           source_ids: cleanSourceIds(item?.source_ids),
         })).filter((item: any) => item.title && item.aims && item.mechanics)
       : [],
-    missing_information: cleanStringArray(value?.missing_information, 10),
+    missing_information: cleanStringArray(value?.missing_information, 10)
+      .map((item) => cleanClinicalProse(item, 800)).filter(Boolean),
   };
 }
 
@@ -591,7 +602,7 @@ MODE diagnosis_draft:
 MODE treatment_suggestions:
 - Start from the clinician-approved diagnosis and supplied observations. Write a specific problem_list and clear goals.
 - Offer up to THREE clinically distinct, realistic editable approaches (not three paraphrases), with succinct aims, conventional fixed-appliance mechanics and practical trade-offs. For a photographed posterior edentulous space, space closure by orthodontic molar protraction and preserving/opening space for later prosthetic replacement may both be legitimate alternatives when consistent with the approved case; don't force either.
-- Only describe mechanics supported by SOURCE NOTES and cite the matching source_ids. Prefer fewer good options over invented options. Do not invent precise tooth positions, extractions, hardware, treatment duration, biological response or outcomes.
+- Only describe mechanics supported by SOURCE NOTES and include their matching source_ids in the separate source_ids arrays. NEVER put an ID such as [PROFFIT_2025_CH15_ALIGNMENT] into any narrative field. Prefer fewer good options over invented options. Do not invent precise tooth positions, extractions, hardware, treatment duration, biological response or outcomes.
 - No space-specific procedure should be presented as already authorized. The clinician alone chooses and approves treatment.
 
 MODE plan_review or stage_review: evaluate supplied approved plan and mechanics with concise, source-grounded feedback; do not add unsupported imaging interpretations.
