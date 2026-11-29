@@ -24,6 +24,8 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #c5ccd6 transparent;
 }
 
 html {
@@ -593,7 +595,7 @@ a {
   align-items: center;
   gap: 7px;
   padding: 2px 9px 2px 3px;
-  border: 1px solid #cbd2dc;
+  border: 0;
   border-radius: 999px;
   color: #263041;
   background: #f5f6f8;
@@ -1346,6 +1348,27 @@ a {
 
 .ceph-tracing__analysis-column > section + section {
   margin-top: 14px;
+}
+
+.ceph-tracing__empty-result {
+  display: flex;
+  min-height: clamp(190px, 32vh, 310px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 20px;
+  border: 1px solid #e1e5ed;
+  border-radius: 12px;
+  background: #f3f5f8;
+  text-align: center;
+}
+
+.ceph-tracing__analysis-column > .ceph-tracing__empty-result h3 {
+  margin: 0;
+  color: #656f7f;
+  font-size: 1.05rem;
+  font-weight: 760;
 }
 
 .ceph-tracing__empty {
