@@ -115,43 +115,6 @@ export async function saveBracketMotionCase(
   if (error) throw error;
 }
 
-export async function uploadBracketMotionScan(
-  userId: string,
-  caseId: string,
-  jaw: "upper" | "lower" | "bite",
-  file: File,
-) {
-  const extension = file.name.split(".").pop()?.toLowerCase() || "stl";
-  const path = `${userId}/${caseId}/${jaw}.${extension}`;
-
-  const { error } = await supabase.storage
-    .from("bracketmotion-cases")
-    .upload(path, file, {
-      upsert: true,
-      contentType: file.type || "application/octet-stream",
-    });
-
-  if (error) throw error;
-  return path;
-}
-
-export async function downloadBracketMotionScan(path: string) {
-  const { data, error } = await supabase.storage
-    .from("bracketmotion-cases")
-    .download(path);
-
-  if (error) throw error;
-  return data;
-}
-
-export async function removeBracketMotionScan(path: string) {
-  const { error } = await supabase.storage
-    .from("bracketmotion-cases")
-    .remove([path]);
-
-  if (error) throw error;
-}
-
 const CLINICIAN_AVATAR_BUCKET = "bracketmotion-profiles";
 
 export async function downloadBracketMotionAvatar(userId: string): Promise<Blob | null> {
