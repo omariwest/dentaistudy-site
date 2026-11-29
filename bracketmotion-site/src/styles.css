@@ -3826,13 +3826,7 @@ a {
     grid-template-columns: minmax(0, 1fr) 250px;
   }
 
-  .scan-upload-grid {
-    grid-template-columns: 1fr;
-  }
 
-  .scan-editor__body {
-    grid-template-columns: minmax(0, 1fr) 188px;
-  }
 
   .case-form-grid,
   .finding-grid {
