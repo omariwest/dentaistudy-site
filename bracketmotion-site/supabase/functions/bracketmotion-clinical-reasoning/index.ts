@@ -418,6 +418,34 @@ function normalizeTreatmentSuggestions(value: any) {
   };
 }
 
+function normalizeStructuredFindings(value: any) {
+  const result: Record<string, string> = {};
+  for (const [field, allowed] of Object.entries(diagnosticFindingFields)) {
+    result[field] = allowed.includes(value?.[field]) ? value[field] : "Not assessed";
+  }
+  for (const field of diagnosticTextFields) {
+    result[field] = cleanClinicalProse(value?.[field], 260);
+  }
+  // Values are provisional, rounded display estimates—not measured metric records.
+  const ranges: Record<string, [number, number]> = {
+    overjet: [-8, 15], overbite: [-50, 100],
+    maxillaryCrowding: [-25, 25], mandibularCrowding: [-25, 25],
+    midlineDiscrepancy: [-8, 8],
+  };
+  for (const field of diagnosticNumericFields) {
+    const raw = cleanText(value?.[field], 20);
+    const amount = Number(raw);
+    const [min, max] = ranges[field];
+    result[field] = /^-?\d{1,2}(?:\.\d)?$/.test(raw) &&
+      Number.isFinite(amount) && amount >= min && amount <= max
+      ? String(Math.round(amount * 10) / 10) : "";
+  }
+  // Photographs and panoramics alone cannot establish a healthy periodontium or exclude caries.
+  if (result.periodontalStatus === "Healthy") result.periodontalStatus = "Not assessed";
+  if (result.activeCaries === "No") result.activeCaries = "Not assessed";
+  return result;
+}
+
 function normalizeOutput(value: any) {
   const concerns = Array.isArray(value?.concerns)
     ? value.concerns.slice(0, 12).map((item: any) => ({
@@ -465,6 +493,8 @@ function sanitizeInput(body: any) {
     ceph_image: mode === "ceph_modality_check" || mode === "ceph_landmark_review"
       ? sanitizeCephImage(body?.image) : null,
     photos: mode === "diagnosis_draft" || mode === "photo_3d_match" ? sanitizePhotos(body?.photos) : [],
+    additional_photos: mode === "diagnosis_draft" || mode === "treatment_suggestions"
+      ? sanitizeAdditionalPhotos(body?.additional_photos) : [],
     case_details: {
       age: cleanText(body?.case_details?.age, 24),
       sex: cleanText(body?.case_details?.sex, 40),
@@ -535,8 +565,21 @@ function enforceGates(input: ReturnType<typeof sanitizeInput>) {
     return "Complete the five photographs and required clinical review before generating a draft.";
   }
 
-  if (input.mode === "diagnosis_draft" && input.photos === null) {
-    return "Five valid intraoral photographs are required when photos are provided.";
+  if (input.mode === "diagnosis_draft" &&
+      (!Array.isArray(input.photos) || input.photos.length !== intraoralSlots.length)) {
+    return "Five valid intraoral photographs are required for a diagnosis.";
+  }
+  if ((input.mode === "diagnosis_draft" || input.mode === "treatment_suggestions") &&
+      (!Array.isArray(input.additional_photos) || input.additional_photos.length !== additionalSlots.length)) {
+    return "Complete all three facial photographs and both radiographic records before clinical AI drafting.";
+  }
+  if ((input.mode === "diagnosis_draft" || input.mode === "treatment_suggestions") &&
+      (!/^[0-9]{1,3}$/.test(input.case_details.age) ||
+       Number(input.case_details.age) < 12 || Number(input.case_details.age) > 110 ||
+       !input.case_details.chief_complaint ||
+       !input.case_details.patient_stage ||
+       input.case_details.patient_stage === "Not specified")) {
+    return "Complete the patient's age, stage and chief complaint before clinical AI drafting.";
   }
   if (input.mode === "photo_3d_match" &&
       (!input.gates.clinical_plan_approved || !Array.isArray(input.photos) ||
@@ -905,7 +948,9 @@ Deno.serve(async (req: Request) => {
         geometry_write_access: false,
       });
     }
-    const review = normalizeOutput(generated);
+    const review = input.mode === "diagnosis_draft"
+      ? { ...normalizeOutput(generated), structured_findings: normalizeStructuredFindings(generated?.structured_findings) }
+      : normalizeOutput(generated);
 
     return json({
       review,
