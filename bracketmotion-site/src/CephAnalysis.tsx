@@ -6,6 +6,7 @@ import {
   cephLandmarks,
   type CephLandmark,
   type CephPoint,
+  type CephQualityReview,
   type CephTrace,
 } from "./cephGeometry";
 
@@ -82,6 +83,7 @@ export default function CephAnalysis({
   sessionActive,
   onSignIn,
   onCheckModality,
+  onReviewLandmarks,
 }: {
   photo?: SourcePhoto;
   trace: CephTrace | null;
@@ -91,6 +93,7 @@ export default function CephAnalysis({
   sessionActive: boolean;
   onSignIn: () => void;
   onCheckModality: (file: File) => Promise<"lateral_cephalogram" | "panoramic_radiograph" | "other" | "uncertain">;
+  onReviewLandmarks: (file: File, points: CephPoint[], width: number, height: number) => Promise<CephQualityReview>;
 }) {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -162,36 +165,49 @@ export default function CephAnalysis({
       setDimensions({ width, height });
       const worker = new Worker(new URL("./cephInference.worker.ts", import.meta.url), { type: "module" });
       workerRef.current = worker;
-      worker.onmessage = (event: MessageEvent<WorkerResult>) => {
+      worker.onmessage = async (event: MessageEvent<WorkerResult>) => {
         if (event.data.id !== runRef.current) return;
         if (event.data.kind === "status") {
           setProgress(event.data.text);
           return;
         }
+        worker.terminate();
+        if (workerRef.current === worker) workerRef.current = null;
         if (event.data.kind === "error") {
           setError("Automatic tracing could not complete. Please retry on a supported desktop browser.");
           setBusy(false);
           setProgress("");
-        } else {
-          if (event.data.points.length !== cephLandmarks.length) {
-            setError("The model returned an incomplete set of landmarks.");
-          } else {
-            onTraceChange({
-              imageUrl: photo.previewUrl,
-              imageWidth: width,
-              imageHeight: height,
-              points: event.data.points,
-              modalityVerified: true,
-              approved: false,
-              corrected: false,
-            });
-            setSelected("N");
-          }
+          return;
+        }
+        const points = event.data.points;
+        if (points.length !== cephLandmarks.length ||
+            points.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+          setError("The model returned invalid landmark positions.");
           setBusy(false);
           setProgress("");
+          return;
         }
-        worker.terminate();
-        if (workerRef.current === worker) workerRef.current = null;
+        setProgress("Reviewing landmark positions…");
+        let aiReview: CephQualityReview;
+        try {
+          aiReview = await onReviewLandmarks(photo.file, points, width, height);
+        } catch {
+          aiReview = { assessment: "unavailable", flags: [] };
+        }
+        if (request !== runRef.current) return;
+        onTraceChange({
+          imageUrl: photo.previewUrl,
+          imageWidth: width,
+          imageHeight: height,
+          points,
+          modalityVerified: true,
+          aiReview,
+          approved: false,
+          corrected: false,
+        });
+        setSelected("N");
+        setBusy(false);
+        setProgress("");
       };
       worker.onerror = () => {
         if (request !== runRef.current) return;
@@ -212,14 +228,37 @@ export default function CephAnalysis({
     }
   };
 
+  const recheckLandmarks = async () => {
+    if (!current || !photo || !sessionActive || busy) return;
+    const request = ++runRef.current;
+    setBusy(true);
+    setProgress("Reviewing landmark positions…");
+    try {
+      const aiReview = await onReviewLandmarks(photo.file, current.points, current.imageWidth, current.imageHeight);
+      if (request !== runRef.current) return;
+      onTraceChange({ ...current, aiReview, approved: false });
+    } catch {
+      if (request !== runRef.current) return;
+      onTraceChange({ ...current, aiReview: { assessment: "unavailable", flags: [] }, approved: false });
+    } finally {
+      if (request === runRef.current) {
+        setBusy(false);
+        setProgress("");
+      }
+    }
+  };
+
   const moveLandmark = (index: number, point: CephPoint) => {
-    if (!current) return;
+    if (!current || busy) return;
     const nextPoints = current.points.slice();
     nextPoints[index] = {
       x: Math.max(0, Math.min(current.imageWidth, point.x)),
       y: Math.max(0, Math.min(current.imageHeight, point.y)),
     };
-    onTraceChange({ ...current, points: nextPoints, corrected: true, approved: false });
+    onTraceChange({
+      ...current, points: nextPoints, corrected: true, approved: false,
+      aiReview: { assessment: "stale", flags: [] },
+    });
   };
 
   const imageCoords = (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -252,11 +291,6 @@ export default function CephAnalysis({
         <div className="ceph-tracing__image-column">
           <div className="ceph-tracing__heading">
             <strong>Landmark tracing</strong>
-            {current && (
-              <span className={current.approved ? "ceph-tracing__status is-approved" : "ceph-tracing__status"}>
-                {current.approved ? "Verified" : "Review required"}
-              </span>
-            )}
           </div>
           {!photo ? (
             <div className="ceph-tracing__empty">
@@ -325,6 +359,7 @@ export default function CephAnalysis({
                             role="button" tabIndex={0}
                             aria-label={`Move ${landmark} landmark`}
                             onPointerDown={(event) => {
+                              if (busy) return;
                               setSelected(landmark);
                               dragRef.current = index;
                               event.currentTarget.setPointerCapture(event.pointerId);
@@ -336,7 +371,7 @@ export default function CephAnalysis({
                                 ArrowLeft: [-delta, 0], ArrowRight: [delta, 0],
                               };
                               const shift = shifts[event.key];
-                              if (!shift) return;
+                              if (!shift || busy) return;
                               event.preventDefault();
                               setSelected(landmark);
                               moveLandmark(index, { x: point.x + shift[0], y: point.y + shift[1] });
@@ -376,9 +411,16 @@ export default function CephAnalysis({
 
         <div className="ceph-tracing__analysis-column">
           {current ? (
-            measurementGroups.map((group) => (
+            measurementGroups.map((group, index) => (
               <section key={group.title} aria-label={group.title}>
-                <h3>{group.title}</h3>
+                <div className="ceph-tracing__results-heading">
+                  <h3>{group.title}</h3>
+                  {index === 0 && (
+                    <span className={current.approved ? "ceph-tracing__status is-approved" : "ceph-tracing__status"}>
+                      {current.approved ? "Clinician approved" : "Clinician review required"}
+                    </span>
+                  )}
+                </div>
                 <div className="ceph-tracing__measurements">
                   {group.items.map(([name, label]) => {
                     const value = currentAngles?.[name];
@@ -396,6 +438,43 @@ export default function CephAnalysis({
             <section className="ceph-tracing__empty-result" aria-label="Measurements">
               <h3>Measurements</h3>
               <p>Detect and review landmarks to view measurements.</p>
+            </section>
+          )}
+
+          {current && (
+            <section className="ceph-tracing__quality" aria-label="AI landmark quality check">
+              <div className="ceph-tracing__quality-heading">
+                <strong>AI landmark check</strong>
+                <button className="app-quiet-button" type="button" disabled={busy || !sessionActive}
+                  aria-busy={busy} onClick={() => void recheckLandmarks()}>
+                  {busy ? "Reviewing…" : "Recheck"}
+                </button>
+              </div>
+              <p role="status">
+                {current.aiReview?.assessment === "no_obvious_issue"
+                  ? "No obvious misplacements flagged in eight key points. Review all landmarks before approval."
+                  : current.aiReview?.assessment === "review_required"
+                    ? "Possible anatomical mismatches flagged below. Check each point on the radiograph."
+                    : current.aiReview?.assessment === "stale"
+                      ? "Landmarks were edited. Recheck to refresh the AI assessment."
+                      : current.aiReview?.assessment === "unavailable"
+                        ? "AI review unavailable. Check the landmarks manually or retry."
+                        : "AI review is inconclusive. Check all landmarks manually."}
+              </p>
+              {Boolean(current.aiReview?.flags.length) && (
+                <ul className="ceph-tracing__quality-flags">
+                  {current.aiReview?.flags.map((flag) => (
+                    <li key={flag.landmark}>
+                      <button type="button" className="app-quiet-button"
+                        onClick={() => setSelected(flag.landmark)}>
+                        {flag.landmark}
+                      </button>
+                      <span>{flag.reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <small>Image-based suggestions only. Positions and measurements are not changed by AI.</small>
             </section>
           )}
 
