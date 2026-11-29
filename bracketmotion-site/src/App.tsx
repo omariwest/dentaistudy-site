@@ -1291,6 +1291,7 @@ function TreatmentPlanView({
 }) {
   const selected = plan.selectedOption === null ? null : plan.options[plan.selectedOption];
   const [manualOptions, setManualOptions] = useState(false);
+  const [confirmRegeneration, setConfirmRegeneration] = useState(false);
   const hasDraftOptions = plan.options.some((option) =>
     Object.values(option).some((value) => value.trim()),
   );
@@ -1321,7 +1322,7 @@ function TreatmentPlanView({
   }
 
   return (
-    <div className="case-workflow-page">
+    <div className="case-workflow-page case-workflow-page--plan">
       <div className="case-workflow-page__header">
         <div><h1>Treatment Plans</h1></div>
       </div>
@@ -1339,18 +1340,35 @@ function TreatmentPlanView({
         <div className="ai-review-gate" aria-busy={suggestionsLoading}>
           <div>
             <strong>Treatment options</strong>
-            <p>Uses the approved diagnosis, clinical records and verified measurements.</p>
+            <p>{hasDraftOptions
+              ? "Review and edit the proposed approaches before selecting a plan."
+              : "Draft up to three approaches from the approved clinical findings."}</p>
           </div>
           <button
             type="button"
             className="ai-review-button"
-            disabled={suggestionsLoading}
+            disabled={suggestionsLoading || confirmRegeneration}
             aria-busy={suggestionsLoading}
-            onClick={sessionActive ? onGenerate : onSignIn}
+            onClick={!sessionActive ? onSignIn : hasDraftOptions ? () => setConfirmRegeneration(true) : onGenerate}
           >
-            {!sessionActive ? "Sign in to prepare" : suggestionsLoading ? "Preparing options…" : "Prepare options"}
+            {!sessionActive ? "Sign in to prepare" : suggestionsLoading ? "Preparing options…" : hasDraftOptions ? "Regenerate options" : "Prepare options"}
           </button>
         </div>
+        {confirmRegeneration && (
+          <div className="ai-review-gate" role="group" aria-label="Confirm treatment option regeneration">
+            <div>
+              <strong>Replace existing treatment options?</strong>
+              <p>Regeneration replaces edited options and withdraws the current plan approval.</p>
+            </div>
+            <button type="button" className="app-quiet-button" onClick={() => setConfirmRegeneration(false)}>
+              Cancel
+            </button>
+            <button type="button" className="ai-review-button" disabled={suggestionsLoading}
+              onClick={() => { setConfirmRegeneration(false); onGenerate(); }}>
+              Replace options
+            </button>
+          </div>
+        )}
         {suggestionsError && <div className="ai-review-error" role="alert">{suggestionsError}</div>}
       </section>
 
@@ -1382,7 +1400,7 @@ function TreatmentPlanView({
 
       {!hasDraftOptions && !manualOptions && (
         <div className="case-section">
-          <p>Generate treatment options from the approved diagnosis, or enter your own.</p>
+          <p>No treatment options prepared yet.</p>
           <button className="app-quiet-button" type="button" onClick={() => setManualOptions(true)}>
             Enter manually
           </button>
@@ -1460,9 +1478,11 @@ function TreatmentPlanView({
       )}
 
       {hasDraftOptions && !manualOptions && plan.options.some((option) => !option.title.trim()) && (
-        <button type="button" className="app-quiet-button" onClick={() => setManualOptions(true)}>
-          Add an alternative manually
-        </button>
+        <div className="case-section">
+          <button type="button" className="app-quiet-button" onClick={() => setManualOptions(true)}>
+            Add an alternative manually
+          </button>
+        </div>
       )}
 
       {plan.informationGaps && (
@@ -3255,7 +3275,7 @@ function ClinicalAppPage() {
       </nav>}
 
       <div className={`clinical-app__body${has3dWorkspace ? " is-3d-workspace" : showCaseHub || showSettings ? " is-patients" : ""}`}>
-        <section className={`app-workspace${has3dWorkspace ? " is-3d-workspace" : ""}${activeSection === "Case" || activeSection === "Findings" || showCaseHub || showSettings ? " is-clinical-form" : ""}`}>
+        <section className={`app-workspace${has3dWorkspace ? " is-3d-workspace" : ""}${activeSection === "Case" || activeSection === "Findings" || activeSection === "Plan" || showCaseHub || showSettings ? " is-clinical-form" : ""}`}>
 
           {showSettings ? (
             <SettingsView
