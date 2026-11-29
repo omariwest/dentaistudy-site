@@ -30,6 +30,7 @@ export default function PhotoMatchWorkspace({
 }) {
   const [selectedFdi, setSelectedFdi] = useState<string | null>(null);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [confirmReplacement, setConfirmReplacement] = useState(false);
   const isStages = mode === "stages";
   const selectedObservation = fit?.observations.find((item) => item.fdi === selectedFdi);
   const isAbsent = selectedFdi ? fit?.absent.includes(selectedFdi) : false;
@@ -69,8 +70,8 @@ export default function PhotoMatchWorkspace({
         <div className="photo-match__header-actions">
           {!isStages && (
             <button type="button" className="app-primary-action" disabled={loading}
-              aria-busy={loading} onClick={onPrepare}>
-              {loading ? "Matching photographs…" : fit ? "Prepare new match" : "Prepare 3D match"}
+              aria-busy={loading} onClick={fit ? () => setConfirmReplacement(true) : onPrepare}>
+              {loading ? "Matching photographs…" : fit ? "Regenerate 3D match" : "Prepare 3D match"}
             </button>
           )}
           {fit && <span className={fit.approved ? "photo-match__state is-approved" : "photo-match__state"}>
@@ -78,6 +79,20 @@ export default function PhotoMatchWorkspace({
           </span>}
         </div>
       </header>
+      {confirmReplacement && !isStages && fit && (
+        <div className="photo-match__replace" role="group" aria-label="Regenerate photo match">
+          <div>
+            <strong>Replace the current 3D fit?</strong>
+            <p>Generating a new draft replaces tooth adjustments and withdraws the existing fit approval.</p>
+          </div>
+          <button type="button" className="app-quiet-button"
+            onClick={() => setConfirmReplacement(false)}>Cancel</button>
+          <button type="button" className="app-primary-action" disabled={loading}
+            onClick={() => { setConfirmReplacement(false); setReviewConfirmed(false); onPrepare(); }}>
+            Replace fit
+          </button>
+        </div>
+      )}
       {error && !isStages && <div className="case-photo-error" role="alert">{error}</div>}
       {!fit ? (
         <div className="photo-match__initial">
@@ -126,6 +141,9 @@ export default function PhotoMatchWorkspace({
             </div>
             <div className="photo-match__observations">
               <strong>Photographic observations</strong>
+              {fit.source === "unmodified_reference" && (
+                <p>Unmodified reference only. No photographic observations were generated.</p>
+              )}
               {fit.observations.length ? (
                 <ul>
                   {fit.observations.map((item) => (
