@@ -142,6 +142,24 @@ if (!cephResultHandler.includes('setProgress("Reviewing landmark positions…");
   throw new Error("V1 validation failed: R4 landmark review must complete before display and cannot replace model points.");
 }
 
+// Founder review follow-up: full-box loading shimmer, explicit keyboard point focus,
+// contextual empty plan state, and no raw Proffit source tokens in AI prose.
+if (!ceph.includes('ceph-tracing__empty-result${busy ? " is-loading" : ""}') ||
+    !ceph.includes('aria-busy={busy}') ||
+    !ceph.includes('event.currentTarget.focus();') ||
+    !ceph.includes('keyboard arrow keys for fine adjustment') ||
+    !css.includes('.ceph-tracing__empty-result.is-loading {') ||
+    !css.includes('animation: clinical-action-shimmer 1.5s ease-in-out infinite;') ||
+    !app.includes('case-section plan-options-empty') ||
+    !app.includes('cleanAiSourceMarkers(item.mechanics)') ||
+    !css.includes('.plan-options-empty strong {') ||
+    !clinicalAI.includes('function cleanClinicalProse(value: unknown') ||
+    !clinicalAI.includes('mechanics: cleanClinicalProse(item?.mechanics') ||
+    !clinicalAI.includes('source_ids: cleanSourceIds(item?.source_ids)') ||
+    !clinicalAI.includes('NEVER put an ID such as [PROFFIT_2025_CH15_ALIGNMENT]')) {
+  throw new Error("V1 validation failed: founder ceph/loading/plan typography or source-ID review regressions.");
+}
+
 const diagnosisSource = app.split("function FindingsView(")[1]?.split("function TreatmentPlanView(")[0] || "";
 const planSource = app.split("function TreatmentPlanView(")[1]?.split("function AuthDialog(")[0] || "";
 for (const [label, source, busy] of [
