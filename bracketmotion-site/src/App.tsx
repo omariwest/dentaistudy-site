@@ -710,8 +710,8 @@ function ReadinessCard({
       </div>
       <p>
         {planningReady
-          ? "Five intraoral photographs added. Continue to Diagnosis."
-          : `${missingCount} of 5 intraoral photographs missing. Add the photographs to continue.`}
+          ? "All five intraoral views are ready for clinical review."
+          : `${5 - missingCount} of 5 intraoral views complete. ${missingCount} ${missingCount === 1 ? "view" : "views"} remaining.` }
       </p>
     </div>
   );
@@ -1010,7 +1010,7 @@ function FindingsView({
         <div className="ai-review-gate" aria-busy={diagnosisLoading}>
           <div>
             <strong>Diagnosis draft</strong>
-            <p>Reviews the five intraoral photographs and available clinical findings.</p>
+            <p>Draft an assessment from the five intraoral views and recorded clinical findings.</p>
           </div>
           <button
             className="ai-review-button"
