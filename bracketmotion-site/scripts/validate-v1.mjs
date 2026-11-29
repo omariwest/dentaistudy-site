@@ -199,7 +199,10 @@ if (css.includes(".case-workflow-page--split") || app.includes("case-workflow-pa
 
 const photoFirstGate = [
   'const missingCount = intraoralPhotoSlots.filter((slot) => !photos[slot.key]).length;',
-  'const planningReady = missingCount === 0 && !scopeIssue;',
+  'const radiographsMissing = radiographSlots.filter((slot) => !photos[slot.key]).length;',
+  'const planningReady = missingCount === 0 && radiographsMissing === 0 && !scopeIssue;',
+  'if (section !== "Case" && !planningReady)',
+  'radiographsMissing={radiographsMissing}',
   'cephTrace.modalityVerified === true &&',
   'const canOpenTreatment = planningReady && diagnosis.approved && cephVerified;',
   'activeSection === "Case" ? "Findings" : activeSection === "Findings" ? "Plan" : "Setup"',
@@ -257,8 +260,8 @@ for (const [source, token, label] of [
   [app, 'photos={references}', 'single clinical photo source'],
   [photoWorkspace, 'className="photo-match__studio"', 'complete 3D studio'],
   [photoWorkspace, 'Patient photographs', 'five-photo left rail'],
-  [photoWorkspace, '3D dental model', 'interactive model canvas'],
-  [photoWorkspace, 'Model adjustments', 'clinician tools panel'],
+  [photoWorkspace, 'aria-label="Interactive three-dimensional dental model"', 'interactive model canvas'],
+  [photoWorkspace, 'Tooth controls', 'clinician tools panel'],
   [photoWorkspace, 'Prepare 3D match', 'explicit AI trigger'],
   [photoWorkspace, 'confirmReplacement && !isStages', 'protected regeneration'],
   [photoWorkspace, 'readOnly={!fit || isStages}', 'approved stage view-only'],
@@ -266,7 +269,7 @@ for (const [source, token, label] of [
   [photoWorkspace, 'showArchwire={showArchwire}', 'wire illustration toggle'],
   [photoWorkspace, 'Approve 3D fit', 'explicit clinician acceptance'],
   [photoWorkspace, 'Mark tooth absent', 'clinician-only tooth absence'],
-  [photoWorkspace, 'Reference model ready', 'visible generic model before match'],
+  [photoWorkspace, 'Start manual fit', 'visible generic model before match'],
   [photoMatch, 'fdiForToothId', 'FDI-based tooth identification'],
   [genericViewer, 'ApplianceIllustration', 'generic appliance visualization'],
   [genericViewer, 'aria-label="3D camera view"', 'real five-view camera controls'],
@@ -280,6 +283,21 @@ for (const [source, token, label] of [
   [app, 'cleanAiSourceMarkers(old.mechanics)', 'clean older stored plan narrative'],
   [clinicalAI, 'cleanClinicalProse(item?.mechanics', 'source ID separation'],
 ]) requireText(source, token, label);
+if (photoWorkspace.includes('photo-match__overview') ||
+    photoWorkspace.includes('photo-match__scene-footer') ||
+    photoWorkspace.includes('photo-match__scene-heading') ||
+    photoWorkspace.includes('photo-match__disclosure') ||
+    genericViewer.includes('clinical-viewer__hint') ||
+    genericViewer.includes('clinical-viewer__selection') ||
+    !genericViewer.includes('!readOnly && selected &&') ||
+    !genericViewer.includes('bounds.radius * 2.55') ||
+    !css.includes('height:clamp(525px,78dvh,850px)') ||
+    !css.includes('.photo-match__header-actions .app-primary-action') ||
+    !css.includes('.ceph-tracing__point.is-selected {') ||
+    !css.includes('fill: #aebbc9;') ||
+    !css.includes('.case-content-grid .case-section > .plan-approval-panel {')) {
+  throw new Error("V1 validation failed: current compact 3D, landmark selection or diagnosis card separation regressed.");
+}
 if (fs.existsSync(new URL("../src/ScanWorkflow.tsx", import.meta.url)) ||
     app.includes("ScanWorkflow") || /\b(?:STL|PLY)\b/i.test(app) ||
     /\b(?:STL|PLY)\b/i.test(photoWorkspace) ||
@@ -322,7 +340,7 @@ for (const [source, token] of [
   [app, "Clinical Plan Approval"],
   [photoWorkspace, "Approve 3D fit"],
   [app, 'if (section === "Stages" && !setupApproved)'],
-  [photoWorkspace, 'Appliance view is illustrative only'],
+  [photoWorkspace, 'Illustration only. No force or movement prediction.'],
 ]) requireText(source, token, "end-to-end clinician approval gate");
 
 if (manifest.start_url !== "/app" || manifest.display !== "standalone") {
