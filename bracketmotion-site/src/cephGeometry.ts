@@ -12,6 +12,7 @@ export type CephTrace = {
   imageWidth: number;
   imageHeight: number;
   points: CephPoint[];
+  modalityVerified: boolean;
   approved: boolean;
   corrected: boolean;
 };
