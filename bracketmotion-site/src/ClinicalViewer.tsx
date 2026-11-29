@@ -24,7 +24,7 @@ import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { fdiForToothId, type PhotoMatchState, type PhotoToothOffset } from "./photoMatch";
 
 const MODEL_URL =
-  "https://raw.githubusercontent.com/organui/teeth-3d/main/public/models/teeth.glb";
+  "https://raw.githubusercontent.com/organui/teeth-3d/f2cfe96f19dba7ec3982f2b06e6a34a1f6670450/public/models/teeth.glb";
 
 type ViewName = "Front" | "Right" | "Left" | "Upper" | "Lower";
 type TransformMode = "translate" | "rotate";
