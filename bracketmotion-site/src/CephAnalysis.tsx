@@ -361,6 +361,7 @@ export default function CephAnalysis({
                             onPointerDown={(event) => {
                               if (busy) return;
                               setSelected(landmark);
+                              event.currentTarget.focus();
                               dragRef.current = index;
                               event.currentTarget.setPointerCapture(event.pointerId);
                             }}
@@ -403,7 +404,7 @@ export default function CephAnalysis({
                 )}
               </div>
               <p className="ceph-tracing__caption">{current
-                ? "Drag a point to adjust it. Use arrow keys for fine movement."
+                ? "Click a point, then use the keyboard arrow keys for fine adjustment (Shift + arrow for larger steps), or drag it."
                 : "A resized image is checked by AI only when you request tracing; landmark detection then runs on this device."}</p>
             </>
           )}
@@ -435,9 +436,13 @@ export default function CephAnalysis({
               </section>
             ))
           ) : (
-            <section className="ceph-tracing__empty-result" aria-label="Measurements">
+            <section
+              className={`ceph-tracing__empty-result${busy ? " is-loading" : ""}`}
+              aria-label="Measurements"
+              aria-busy={busy}
+            >
               <h3>Measurements</h3>
-              <p>Detect and review landmarks to view measurements.</p>
+              <p>{busy ? "Preparing landmark measurements…" : "Detect and review landmarks to view measurements."}</p>
             </section>
           )}
 
