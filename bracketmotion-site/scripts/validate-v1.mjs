@@ -85,7 +85,8 @@ if (!css.includes(".ceph-tracing__viewer {\n  display: grid;\n  grid-template-ro
 if (!css.includes("height: clamp(340px, calc(100dvh - 210px), 730px);") ||
     css.includes(".ceph-tracing__progress") ||
     ceph.includes('className="ceph-tracing__progress"') ||
-    !ceph.includes('{busy ? progress || "Preparing image…" : current ? "Run again" : "Detect landmarks"}') ||
+    !ceph.includes('sessionActive ? () => void run() : onSignIn') ||
+    !ceph.includes('busy ? progress || "Checking image…"') ||
     !ceph.includes('<span aria-live="polite">') || ceph.includes('<span role="status" aria-live="polite">') ||
     !ceph.includes('preserveAspectRatio="xMidYMid meet"') ||
     !cephWorker.includes('text: "Preparing analysis…"') ||
@@ -93,6 +94,23 @@ if (!css.includes("height: clamp(340px, calc(100dvh - 210px), 730px);") ||
     !cephWorker.includes('text: "Finishing tracing…"')) {
   throw new Error("V1 validation failed: cephalometric viewer size or inline progress has regressed.");
 }
+// R3: Only a high-confidence lateral-view classification may unlock local CephViT.
+if (!app.includes('mode: "ceph_modality_check"') ||
+    !app.includes("cephTrace.modalityVerified === true") ||
+    !ceph.includes('const view = await onCheckModality(photo.file);') ||
+    !ceph.includes('if (view !== "lateral_cephalogram")') ||
+    !ceph.includes("modalityVerified: true") ||
+    !ceph.includes("sessionActive ? () => void run() : onSignIn") ||
+    !cephGeometry.includes("modalityVerified: boolean;") ||
+    !clinicalAI.includes('body?.mode === "ceph_modality_check"') ||
+    !clinicalAI.includes('responseJsonSchema: cephModalitySchema') ||
+    !clinicalAI.includes('generated?.confidence !== "high"') ||
+    !clinicalAI.includes('if (input.mode === "ceph_modality_check") {') ||
+    ceph.indexOf('if (view !== "lateral_cephalogram")') >= ceph.indexOf('new Worker(new URL("./cephInference.worker.ts"')) ||
+    clinicalAI.indexOf("console.info(\"BM_STAGE auth_ok\");") >= clinicalAI.indexOf("const rawBody = await req.text();")) {
+  throw new Error("V1 validation failed: panoramic/unknown radiographs must be rejected before CephViT.");
+}
+
 const diagnosisSource = app.split("function FindingsView(")[1]?.split("function TreatmentPlanView(")[0] || "";
 const planSource = app.split("function TreatmentPlanView(")[1]?.split("function AuthDialog(")[0] || "";
 for (const [label, source, busy] of [
