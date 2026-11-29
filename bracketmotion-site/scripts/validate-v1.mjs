@@ -187,7 +187,7 @@ if (!css.includes('.case-section[aria-busy="true"] .case-section__heading h2 {')
     !css.includes('@media (prefers-reduced-motion: reduce)') ||
     css.includes(".scope-select") || css.includes(".scope-warning") ||
     css.includes(".ceph-tracing__clinical-fields") ||
-    !ceph.includes('<section className="ceph-tracing__empty-result" aria-label="Measurements">') ||
+    !ceph.includes('ceph-tracing__empty-result${busy ? " is-loading" : ""}') ||
     ceph.includes("ReactNode") || ceph.includes("{children}") ||
     !app.includes('Clinician-verified numeric measurements:')) {
   throw new Error("V1 validation failed: diagnosis shimmer and uncluttered measured cephalometry have regressed.");
