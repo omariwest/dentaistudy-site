@@ -1018,7 +1018,7 @@ function CaseRecordsView({
             />
           ))}
         </div>
-        <p className="case-photo-note">JPG, PNG or WebP, up to 12 MB each. Photos stay in this tab and are sent for AI analysis only when you generate a draft.</p>
+        <p className="case-photo-note">JPG, PNG or WebP, up to 12 MB each. Clinical images remain in this tab and are sent for AI analysis only when you request a diagnosis or treatment draft.</p>
         {photoError && <p className="case-photo-error" role="alert">{photoError}</p>}
       </section>
       <section className="case-section" aria-labelledby="facial-photos-title">
@@ -3715,7 +3715,7 @@ function PrivacyPage() {
       <ul>
         <li><strong>Account data:</strong> name, email address, login credentials and account preferences.</li>
         <li><strong>Clinical case data:</strong> patient labels, age, orthodontic records, measurements, images, treatment notes and related case information you choose to provide.</li>
-        <li><strong>AI inputs and outputs:</strong> case information and the five intraoral photographs submitted when you explicitly generate an AI diagnosis draft, as well as the responses returned to the application. The photographs are transmitted to the Google Gemini API for that request; they are not saved as part of your BracketMotion case.</li>
+        <li><strong>AI inputs and outputs:</strong> case information and clinical images submitted when you explicitly request an AI diagnosis or treatment draft, as well as the responses returned to the application. On explicit diagnosis and treatment draft requests, the selected clinical images (five intraoral views, three facial views and two radiographs) are transmitted to the Google Gemini API; they are not saved as part of your BracketMotion case.</li>
         <li><strong>Technical data:</strong> browser, device, IP address, error logs and basic service-usage information needed to operate and secure the platform.</li>
       </ul>
 
