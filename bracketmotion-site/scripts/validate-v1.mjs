@@ -200,10 +200,15 @@ if (css.includes(".case-workflow-page--split") || app.includes("case-workflow-pa
 
 const photoFirstGate = [
   'const missingCount = intraoralPhotoSlots.filter((slot) => !photos[slot.key]).length;',
+  'const facialMissing = facialPhotoSlots.filter((slot) => !photos[slot.key]).length;',
   'const radiographsMissing = radiographSlots.filter((slot) => !photos[slot.key]).length;',
-  'const planningReady = missingCount === 0 && radiographsMissing === 0 && !scopeIssue;',
+  'const caseDetailsReady =',
+  'const planningReady = missingCount === 0 && facialMissing === 0 &&',
+  'radiographsMissing === 0 && caseDetailsReady && !scopeIssue;',
   'if (section !== "Case" && !planningReady)',
+  'facialMissing={facialMissing}',
   'radiographsMissing={radiographsMissing}',
+  'caseDetailsReady={caseDetailsReady}',
   'cephTrace.modalityVerified === true &&',
   'const canOpenTreatment = planningReady && diagnosis.approved && cephVerified;',
   'activeSection === "Case" ? "Findings" : activeSection === "Findings" ? "Plan" : "Setup"',
@@ -251,6 +256,32 @@ if (!cephEdits.includes('if (cephTrace?.approved) {') ||
 if (ceph.includes("Initial model download") || ceph.includes("Source and attribution")) {
   throw new Error("V1 validation failed: clinical workspace contains developer metadata.");
 }
+
+// The complete ten-image case, facial/periodontal drafting and full-record plan must
+// share the same validated request, while real patient files are never persisted by these checks.
+for (const token of [
+  'additional_photos: additionalPhotoInputs,',
+  'const [photoInputs, additionalPhotoInputs] = await Promise.all([',
+  'const structured = review?.structured_findings;',
+  'setFindings((current) => {',
+  'aria-labelledby="problem-list-title" aria-busy={suggestionsLoading}',
+  'case-content-grid--records',
+  'case-content-grid--diagnosis',
+]) requireText(app, token, "complete-record AI drafting");
+for (const token of [
+  'sanitizeAdditionalPhotos', 'structured_findings: {', 'normalizeStructuredFindings',
+  'input.additional_photos.length !== additionalSlots.length',
+  'parts.push({ text: `Clinical record: ${labels[photo.slot]}.` });',
+  'body?.mode === "diagnosis_draft"',
+  'input.mode === "treatment_suggestions"',
+  'clinicalCase',
+]) requireText(clinicalAI, token, "multimodal diagnosis and treatment contract");
+for (const token of [
+  '.case-content-grid--records .case-photo-slot__preview',
+  '.case-content-grid--diagnosis > .case-content-column:first-child',
+  '.case-workflow-page--plan > .case-section[aria-busy="true"] .plan-objectives-grid textarea',
+  '.photo-match__rail-title span{white-space:nowrap;',
+]) requireText(css, token, "row alignment and full treatment shimmer");
 
 // Photo-only product boundary and clinician-correctable three-column studio.
 for (const [source, token, label] of [
