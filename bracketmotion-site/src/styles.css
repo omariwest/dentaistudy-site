@@ -1070,6 +1070,12 @@ a {
   background: #ffffff;
 }
 
+.case-workflow-page--plan > .case-section {
+  margin-bottom: 10px;
+  border: 1px solid #cbd2dc;
+  border-radius: 10px;
+}
+
 .case-content-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
