@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
 const MODEL = "gemini-3.5-flash-lite";
 const FALLBACK_MODEL = "gemini-2.5-flash-lite";
-const MAX_BODY_CHARS = 2_600_000;
+const MAX_BODY_CHARS = 5_500_000;
 const MAX_TEXT_CHARS = 4_000;
 const PRIMARY_TIMEOUT_MS = 35_000;
 const FALLBACK_TIMEOUT_MS = 25_000;
@@ -145,7 +145,40 @@ const responseSchema = {
 };
 
 
-// The diagnosis request needs only editable clinical text, not mechanics or stages.
+// Existing clinician-editable Diagnosis fields; no second clinical UI is introduced.
+const diagnosticFindingFields = {
+  oralHygiene: ["Not assessed", "Acceptable", "Concern"],
+  periodontalStatus: ["Not assessed", "Healthy", "Concern"],
+  activeCaries: ["Not assessed", "No", "Yes"],
+  restorativeConsiderations: ["Not assessed", "None", "Present"],
+  profile: ["Not assessed", "Convex", "Straight", "Concave"],
+  lipCompetence: ["Not assessed", "Competent", "Incompetent"],
+  facialVerticalPattern: ["Not assessed", "Low", "Average", "High"],
+  facialAsymmetry: ["Not assessed", "None", "Present"],
+  molarRight: ["Not assessed", "Class I", "Class II", "Class III"],
+  molarLeft: ["Not assessed", "Class I", "Class II", "Class III"],
+  canineRight: ["Not assessed", "Class I", "Class II", "Class III"],
+  canineLeft: ["Not assessed", "Class I", "Class II", "Class III"],
+  curveOfSpee: ["Not assessed", "Flat", "Mild", "Moderate", "Deep"],
+} as const;
+const diagnosticTextFields = [
+  "missingTeeth", "impactedTeeth", "unsuitableTeeth", "smileConcern",
+  "upperMidline", "lowerMidline", "crossbite", "scissorBite", "rotations",
+  "skeletalAp", "skeletalVertical", "maxillaryIncisors", "mandibularIncisors", "cephConcern",
+] as const;
+const diagnosticNumericFields = [
+  "overjet", "overbite", "maxillaryCrowding", "mandibularCrowding", "midlineDiscrepancy",
+] as const;
+
+const structuredFindingProperties: Record<string, unknown> = {};
+for (const [field, options] of Object.entries(diagnosticFindingFields)) {
+  structuredFindingProperties[field] = { type: "string", enum: options };
+}
+for (const field of [...diagnosticTextFields, ...diagnosticNumericFields]) {
+  structuredFindingProperties[field] = { type: "string" };
+}
+
+// Editable clinical text and structured form fields from the same multimodal assessment.
 const diagnosisSchema = {
   type: "object",
   properties: {
@@ -153,8 +186,13 @@ const diagnosisSchema = {
     clinical_assessment: { type: "string" },
     supported_points: { type: "array", items: { type: "string" } },
     missing_information: { type: "array", items: { type: "string" } },
+    structured_findings: {
+      type: "object",
+      properties: structuredFindingProperties,
+      required: Object.keys(structuredFindingProperties),
+    },
   },
-  required: ["case_summary", "clinical_assessment", "supported_points", "missing_information"],
+  required: ["case_summary", "clinical_assessment", "supported_points", "missing_information", "structured_findings"],
 };
 
 const intraoralSlots = ["frontal", "upperOcclusal", "lowerOcclusal", "rightBuccal", "leftBuccal"] as const;
@@ -176,6 +214,27 @@ function sanitizePhotos(value: unknown) {
     bySlot.set(slot, { slot, mime_type: "image/jpeg", data });
   }
   return intraoralSlots.map((slot) => bySlot.get(slot)!);
+}
+
+// Facial photographs and both radiographs are separate from the five dental-view contract.
+const additionalSlots = ["faceFront", "smile", "profile", "pano", "ceph"] as const;
+function sanitizeAdditionalPhotos(value: unknown) {
+  if (!Array.isArray(value) || value.length !== additionalSlots.length) return null;
+  const bySlot = new Map<string, { slot: string; mime_type: string; data: string }>();
+  for (const item of value) {
+    const slot = item?.slot;
+    const data = item?.data;
+    if (
+      !additionalSlots.includes(slot) ||
+      item?.mime_type !== "image/jpeg" ||
+      typeof data !== "string" ||
+      data.length < 100 || data.length > 440_000 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(data) ||
+      bySlot.has(slot)
+    ) return null;
+    bySlot.set(slot, { slot, mime_type: "image/jpeg", data });
+  }
+  return additionalSlots.map((slot) => bySlot.get(slot)!);
 }
 
 const treatmentSuggestionsSchema = {
