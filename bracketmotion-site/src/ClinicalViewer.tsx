@@ -47,6 +47,7 @@ type Props = {
   onPhotoToothEdit?: (fdi: string, edit: PhotoToothOffset) => void;
   selectedFdi?: string | null;
   onSelectFdi?: (fdi: string | null) => void;
+  readOnly?: boolean;
 };
 
 function isTooth(object: Object3D) {
@@ -167,6 +168,7 @@ function ViewerControls({
   view,
   viewNonce,
   onToothEdit,
+  readOnly = false,
 }: {
   model: Group;
   selected: Object3D | null;
@@ -174,6 +176,7 @@ function ViewerControls({
   view: ViewName;
   viewNonce: number;
   onToothEdit?: (fdi: string, edit: PhotoToothOffset) => void;
+  readOnly?: boolean;
 }) {
   const { camera, gl, scene } = useThree();
   const orbitRef = useRef<OrbitControls | null>(null);
@@ -273,9 +276,9 @@ function ViewerControls({
     if (!orbit || !transform) return;
 
     transform.setMode(mode);
-    if (selected?.visible) transform.attach(selected);
+    if (selected?.visible && !readOnly) transform.attach(selected);
     else transform.detach();
-  }, [mode, selected]);
+  }, [mode, selected, readOnly]);
 
   useEffect(() => {
     const orbit = orbitRef.current;
@@ -392,7 +395,7 @@ function MovementAnimator({
 
 const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
   function ClinicalViewer({
-    onSelectionChange, photoFit, onPhotoToothEdit, selectedFdi, onSelectFdi,
+    onSelectionChange, photoFit, onPhotoToothEdit, selectedFdi, onSelectFdi, readOnly = false,
   }, ref) {
     const [model, setModel] = useState<Group | null>(null);
     const [selected, setSelected] = useState<Object3D | null>(null);
@@ -562,7 +565,8 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                 mode={mode}
                 view={view}
                 viewNonce={viewNonce}
-                onToothEdit={photoFit ? onPhotoToothEdit : undefined}
+                onToothEdit={photoFit && !readOnly ? onPhotoToothEdit : undefined}
+                readOnly={readOnly}
               />
               {!photoFit && <MovementAnimator selected={selected} animationNonce={animationNonce} />}
             </Canvas>
@@ -577,7 +581,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                 <strong>{selectedToothFdi ? `FDI ${selectedToothFdi} · ${selectedLabel || "Tooth"}` : selectedLabel || "Choose a tooth"}</strong>
               </div>
 
-              <div className="clinical-viewer__control-group">
+              {!readOnly && <div className="clinical-viewer__control-group">
                 <button
                   className={`viewer-mode-button${mode === "translate" ? " is-active" : ""}`}
                   type="button"
@@ -612,7 +616,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                       onClick={previewMovement}>Preview movement</button>
                   </>
                 )}
-              </div>
+              </div>}
             </div>
 
             <a
