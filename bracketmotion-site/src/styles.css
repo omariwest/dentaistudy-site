@@ -3195,6 +3195,35 @@ a {
   flex-wrap: wrap;
 }
 
+.photo-match__replace {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #ded5fa;
+  border-radius: 9px;
+  background: #f9f7ff;
+}
+
+.photo-match__replace > div {
+  flex: 1 1 270px;
+  min-width: 0;
+}
+
+.photo-match__replace strong {
+  color: #323746;
+  font-size: 0.76rem;
+}
+
+.photo-match__replace p {
+  margin: 4px 0 0;
+  color: #667184;
+  font-size: 0.67rem;
+  line-height: 1.45;
+}
+
 .photo-match__state {
   padding: 6px 9px;
   border-radius: 7px;
