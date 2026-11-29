@@ -452,5 +452,5 @@ if (serviceWorker.includes("supabase.co")) {
 }
 
 console.log(
-  `BracketMotion V1 validation passed: ${representativeFamilies.length}/6 clinician-guidance guard families, ${clinicalRecordInputs.length} clinical record inputs, balanced workflow cards, five-photo Diagnosis gate, approved icon assets, approval gates, AI photo contract, ceph groups, and PWA invariants.`,
+  `BracketMotion V1 validation passed: ${representativeFamilies.length}/6 clinician-guidance guard families, ${clinicalRecordInputs.length} clinical record inputs, balanced workflow cards, complete ten-image Diagnosis gate, approved icon assets, approval gates, AI photo contract, ceph groups, and PWA invariants.`,
 );
