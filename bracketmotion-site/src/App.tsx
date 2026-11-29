@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ClinicalViewerHandle } from "./ClinicalViewer";
+import { emptyPhotoMatch, normalizePhotoMatch, type PhotoMatchState } from "./photoMatch";
 import UiSelect from "./UiSelect";
 import NumberInput from "./NumberInput";
 import { cephAngles, cephLandmarks, type CephPoint, type CephQualityReview, type CephTrace } from "./cephGeometry";
@@ -32,7 +32,7 @@ import {
   type BracketMotionSession,
 } from "./supabase";
 
-const ClinicalViewer = lazy(() => import("./ClinicalViewer"));
+const PhotoMatchWorkspace = lazy(() => import("./PhotoMatchWorkspace"));
 const ScanWorkflow = lazy(() => import("./ScanWorkflow"));
 const CephAnalysis = lazy(() => import("./CephAnalysis"));
 
@@ -767,8 +767,6 @@ type StoredRecordsState = {
   findings?: Partial<FindingsState>;
   diagnosis?: Partial<DiagnosisState>;
 };
-
-const viewerViews = ["Front", "Right", "Left", "Upper", "Lower"];
 
 function ReadinessCard({
   planningReady,
@@ -1950,6 +1948,13 @@ function SetupWorkspace({
   stageAiReviewError,
   onRunStageAiReview,
   onSignIn,
+  photoFit,
+  photos,
+  photoMatchLoading,
+  photoMatchError,
+  onPreparePhotoMatch,
+  onStartReference,
+  onPhotoFitChange,
 }: {
   onSetupApprovalChange: (approved: boolean) => void;
   onPersistenceChange: (state: ScanPersistenceState) => void;
@@ -1964,61 +1969,59 @@ function SetupWorkspace({
   stageAiReviewError: string;
   onRunStageAiReview: () => void;
   onSignIn: () => void;
+  photoFit: PhotoMatchState | null;
+  photos: Partial<Record<PhotoKey, CasePhoto>>;
+  photoMatchLoading: boolean;
+  photoMatchError: string;
+  onPreparePhotoMatch: () => void;
+  onStartReference: () => void;
+  onPhotoFitChange: (next: PhotoMatchState) => void;
 }) {
-  const viewerRef = useRef<ClinicalViewerHandle | null>(null);
-  const [selectedTooth, setSelectedTooth] = useState<string | null>(null);
-  const [workspaceMode, setWorkspaceMode] = useState<"patient" | "demo">("patient");
+  const [workspaceMode, setWorkspaceMode] = useState<"photo" | "scan">("photo");
   const isStages = clinicalSection === "Stages";
-  const showPatientSurface = isStages || workspaceMode === "patient";
-
+  const showPhoto = isStages ? photoFit?.approved === true : workspaceMode === "photo";
+  const references = intraoralPhotoSlots.flatMap((slot) => {
+    const photo = photos[slot.key];
+    return photo ? [{ key: slot.key, title: slot.title, previewUrl: photo.previewUrl }] : [];
+  });
   return (
     <div className="setup-workspace">
       {!isStages && (
         <div className="app-viewer-toolbar">
-          <div className="app-viewer-toolbar__group" aria-label="Setup workspace">
-            <button
-              className={`app-tool-button${workspaceMode === "patient" ? " is-selected" : ""}`}
-              type="button"
-              onClick={() => setWorkspaceMode("patient")}
-            >
-              Patient scans
+          <div className="app-viewer-toolbar__group" aria-label="3D setup source">
+            <button type="button"
+              className={`app-tool-button${workspaceMode === "photo" ? " is-selected" : ""}`}
+              onClick={() => setWorkspaceMode("photo")}>
+              Five-photo model
             </button>
-            <button
-              className={`app-tool-button${workspaceMode === "demo" ? " is-selected" : ""}`}
-              type="button"
-              onClick={() => setWorkspaceMode("demo")}
-            >
-              Demo reference
+            <button type="button"
+              className={`app-tool-button${workspaceMode === "scan" ? " is-selected" : ""}`}
+              onClick={() => setWorkspaceMode("scan")}>
+              Advanced STL/PLY
             </button>
           </div>
-
-          {workspaceMode === "demo" && (
-            <div className="app-viewer-toolbar__group app-viewer-toolbar__views" aria-label="Canonical views">
-              {viewerViews.map((view) => (
-                <button
-                  className="app-view-button"
-                  type="button"
-                  key={view}
-                  onClick={() => viewerRef.current?.setView(view as "Front" | "Right" | "Left" | "Upper" | "Lower")}
-                >
-                  {view}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       )}
-
-      {showPatientSurface ? (
-        <div className="setup-workspace__surface is-visible">
-          <Suspense
-            fallback={
-              <div className="clinical-viewer__message" role="status">
-                <span className="clinical-loader" aria-hidden="true" />
-                <strong>Preparing patient workspace</strong>
-              </div>
-            }
-          >
+      <div className="setup-workspace__surface is-visible">
+        <Suspense fallback={
+          <div className="clinical-viewer__message" role="status">
+            <span className="clinical-loader" aria-hidden="true" />
+            <strong>Preparing 3D workspace</strong>
+          </div>
+        }>
+          {showPhoto ? (
+            <PhotoMatchWorkspace
+              fit={photoFit}
+              photos={references}
+              loading={photoMatchLoading}
+              error={photoMatchError}
+              mode={isStages ? "stages" : "setup"}
+              onPrepare={onPreparePhotoMatch}
+              onStartReference={onStartReference}
+              onFitChange={onPhotoFitChange}
+              onApprovalChange={onSetupApprovalChange}
+            />
+          ) : (
             <ScanWorkflow
               onSetupApprovalChange={onSetupApprovalChange}
               onPersistenceChange={onPersistenceChange}
@@ -2034,31 +2037,9 @@ function SetupWorkspace({
               onRunStageAiReview={onRunStageAiReview}
               onSignIn={onSignIn}
             />
-          </Suspense>
-        </div>
-      ) : (
-        <div className="setup-workspace__surface is-visible">
-          <div className="setup-demo-workspace">
-            <div className="app-viewport">
-              <Suspense
-                fallback={
-                  <div className="clinical-viewer__message" role="status">
-                    <span className="clinical-loader" aria-hidden="true" />
-                    <strong>Loading demo reference</strong>
-                  </div>
-                }
-              >
-                <ClinicalViewer ref={viewerRef} onSelectionChange={setSelectedTooth} />
-              </Suspense>
-
-              <div className="app-viewport__corner">
-                <span>Reference model · not patient data</span>
-                <strong>{selectedTooth || "Select a tooth"}</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+          )}
+        </Suspense>
+      </div>
     </div>
   );
 }
@@ -2358,6 +2339,10 @@ function ClinicalAppPage() {
   const photoGenerationRef = useRef(0);
   const photoRequestRef = useRef<Partial<Record<PhotoKey, number>>>({});
   const [scanState, setScanState] = useState<ScanPersistenceState | null>(null);
+  const [photoFit, setPhotoFit] = useState<PhotoMatchState | null>(null);
+  const [photoMatchLoading, setPhotoMatchLoading] = useState(false);
+  const [photoMatchError, setPhotoMatchError] = useState("");
+  const photoMatchRequestRef = useRef(0);
   const [stageState, setStageState] = useState<StagePersistenceState | null>(null);
   const [saveState, setSaveState] =
     useState<"local" | "saving" | "saved" | "error">("local");
@@ -2493,6 +2478,10 @@ function ClinicalAppPage() {
     setDiagnosisLoading(false);
     photoGenerationRef.current += 1;
     photoRequestRef.current = {};
+    photoMatchRequestRef.current += 1;
+    setPhotoMatchLoading(false);
+    setPhotoMatchError("");
+    setPhotoFit(null);
     Object.values(photoUrlsRef.current).forEach((url) => {
       if (url) URL.revokeObjectURL(url);
     });
@@ -2645,6 +2634,12 @@ function ClinicalAppPage() {
       return next;
     });
     if (key === "ceph") setCephTrace(null);
+    if (intraoralPhotoSlots.some((slot) => slot.key === key)) {
+      photoMatchRequestRef.current += 1;
+      setPhotoMatchLoading(false);
+      setPhotoMatchError("");
+      setPhotoFit(null);
+    }
     setPhotoError("");
     // First cephalogram upload does not invalidate an already-approved dental diagnosis.
     if (key !== "ceph" || photos.ceph) {
@@ -2968,6 +2963,50 @@ function ClinicalAppPage() {
     setupApproved,
     stageState,
   ]);
+
+  const preparePhotoMatch = async () => {
+    if (!session) { setAccountOpen(true); return; }
+    if (!planningReady || !planApproved) {
+      setPhotoMatchError("Approve the clinical plan and provide all five intraoral views first.");
+      return;
+    }
+    if (!online) {
+      setPhotoMatchError("Reconnect to prepare a 3D match.");
+      return;
+    }
+    const request = ++photoMatchRequestRef.current;
+    setPhotoMatchLoading(true);
+    setPhotoMatchError("");
+    try {
+      const images = await Promise.all(intraoralPhotoSlots.map(async (slot) => {
+        const photo = photos[slot.key];
+        if (!photo) throw new Error("PHOTO_MISSING");
+        return { slot: slot.key, ...await prepareDiagnosisPhoto(photo.file) };
+      }));
+      const result = await invokeBracketMotionClinicalReview({
+        mode: "photo_3d_match",
+        photos: images,
+        gates: { planning_ready: planningReady, clinical_plan_approved: planApproved },
+      });
+      if (request !== photoMatchRequestRef.current) return;
+      if (!result?.match || typeof result.match !== "object") throw new Error("PHOTO_MATCH_INVALID");
+      setPhotoFit(normalizePhotoMatch(result.match));
+      setSetupApproved(false);
+      setStageState(null);
+    } catch {
+      if (request === photoMatchRequestRef.current) {
+        setPhotoMatchError("The photographic match could not be prepared. Try again or start from the generic reference.");
+      }
+    } finally {
+      if (request === photoMatchRequestRef.current) setPhotoMatchLoading(false);
+    }
+  };
+
+  const updatePhotoFit = (next: PhotoMatchState) => {
+    setPhotoFit({ ...next, approved: false });
+    setSetupApproved(false);
+    setStageState(null);
+  };
 
   const buildAiPayload = (mode: AiReviewMode) => {
     const activeMechanics = scanState?.mechanicsComparison?.active === "B" &&
@@ -3643,7 +3682,10 @@ function ClinicalAppPage() {
             />
           ) : (
             <SetupWorkspace
-              onSetupApprovalChange={setSetupApproved}
+              onSetupApprovalChange={(approved) => {
+                if (approved && photoFit) setPhotoFit((current) => current ? { ...current, approved: true } : current);
+                setSetupApproved(approved);
+              }}
               onPersistenceChange={setScanState}
               onStageStateChange={setStageState}
               clinicalSection={activeSection as "Setup" | "Stages"}
@@ -3651,6 +3693,19 @@ function ClinicalAppPage() {
               userId={userId}
               initialScanState={scanState}
               sessionActive={Boolean(session)}
+              photoFit={photoFit}
+              photos={photos}
+              photoMatchLoading={photoMatchLoading}
+              photoMatchError={photoMatchError}
+              onPreparePhotoMatch={() => void preparePhotoMatch()}
+              onStartReference={() => {
+                photoMatchRequestRef.current += 1;
+                setPhotoMatchLoading(false);
+                setPhotoMatchError("");
+                setPhotoFit(emptyPhotoMatch());
+                setSetupApproved(false);
+              }}
+              onPhotoFitChange={updatePhotoFit}
               stageAiReview={stageAiReview}
               stageAiReviewLoading={stageAiReviewLoading}
               stageAiReviewError={stageAiReviewError}
