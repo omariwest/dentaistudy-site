@@ -3016,6 +3016,38 @@ a {
   background: rgba(255, 248, 248, 0.94);
 }
 
+.clinical-viewer__views {
+  position: absolute;
+  z-index: 4;
+  top: 10px;
+  right: 10px;
+  left: 10px;
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.clinical-viewer__views button {
+  min-height: 28px;
+  padding: 5px 9px;
+  border: 1px solid #dbe0e9;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #566174;
+  font-size: 0.63rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.clinical-viewer__views button.is-active {
+  color: #593db5;
+  border-color: #baa9ee;
+  background: #f1edff;
+}
+.clinical-viewer__views button:focus-visible {
+  outline: 2px solid #a390e4;
+  outline-offset: 2px;
+}
+
 .clinical-viewer__hint {
   position: absolute;
   right: 12px;
@@ -3989,157 +4021,6 @@ a {
 
   .ai-review-button {
     width: 100%;
-  }
-
-  .stage-workspace {
-    gap: 8px;
-    padding: 8px;
-  }
-
-  .stage-workspace__header {
-    align-items: flex-start;
-  }
-
-  .stage-workspace__body {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(320px, 52vh) auto;
-    overflow-y: auto;
-  }
-
-  .stage-viewer {
-    min-height: 320px;
-  }
-
-  .stage-panel {
-    overflow: visible;
-    border-top: 1px solid #e2e5e9;
-    border-left: 0;
-  }
-
-  .stage-timeline {
-    align-items: stretch;
-  }
-
-  .stage-timeline__track {
-    overflow-x: auto;
-  }
-
-  .appliance-workspace {
-    overflow-y: auto;
-  }
-
-  .appliance-workspace__body {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(320px, 52vh) auto;
-    overflow: visible;
-  }
-
-  .appliance-canvas {
-    min-height: 320px;
-  }
-
-  .appliance-panel {
-    overflow: visible;
-    border-top: 1px solid #e2e5e9;
-    border-left: 0;
-  }
-
-  .appliance-workspace__toolbar {
-    overflow-x: visible;
-  }
-
-  .appliance-layer-buttons {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .appliance-layer-buttons button {
-    flex: 1 1 calc(33.333% - 4px);
-  }
-
-  .target-setup {
-    overflow-y: auto;
-  }
-
-  .target-setup__body {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(320px, 52vh) auto;
-    overflow: visible;
-  }
-
-  .target-canvas {
-    min-height: 320px;
-  }
-
-  .target-panel {
-    overflow: visible;
-    border-top: 1px solid #e2e5e9;
-    border-left: 0;
-  }
-
-  .target-toolbar-group--right {
-    margin-left: 0;
-  }
-
-  .target-canvas__legend {
-    right: 8px;
-    left: 8px;
-    justify-content: center;
-  }
-
-  .scan-phase-tabs {
-    overflow-x: auto;
-  }
-
-  .scan-phase-tabs button {
-    flex: 0 0 auto;
-  }
-
-  .scan-workflow {
-    gap: 8px;
-    padding: 8px;
-  }
-
-  .scan-workflow__top {
-    align-items: flex-start;
-  }
-
-  .scan-workflow__status small {
-    display: none;
-  }
-
-  .scan-upload-card {
-    min-height: 56px;
-  }
-
-  .scan-editor {
-    overflow-y: auto;
-  }
-
-  .scan-editor__body {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(320px, 52vh) auto;
-    overflow: visible;
-  }
-
-  .scan-canvas {
-    min-height: 320px;
-  }
-
-  .scan-segment-panel {
-    overflow: visible;
-    border-top: 1px solid #e2e5e9;
-    border-left: 0;
-  }
-
-  .scan-brush-size {
-    margin-left: 0;
-  }
-
-  .scan-workflow__footer {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
   }
 
   .clinical-viewer__controls {
