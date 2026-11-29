@@ -1475,7 +1475,7 @@ function TreatmentPlanView({
               className="plan-textarea"
               aria-label="Clinical problem list"
               rows={3}
-              value={plan.problemList}
+              value={cleanAiSourceMarkers(plan.problemList)}
               onChange={(event) => onPlanChange("problemList", event.target.value)}
             />
           </label>
@@ -1485,7 +1485,7 @@ function TreatmentPlanView({
               className="plan-textarea"
               aria-label="Treatment objectives"
               rows={3}
-              value={plan.goals}
+              value={cleanAiSourceMarkers(plan.goals)}
               onChange={(event) => onPlanChange("goals", event.target.value)}
             />
           </label>
@@ -1532,7 +1532,7 @@ function TreatmentPlanView({
                 <span>Approach</span>
                 <input
                   type="text"
-                  value={option.title}
+                  value={cleanAiSourceMarkers(option.title)}
                   aria-label={"Plan " + label + " approach"}
                   placeholder="Enter approach"
                   onChange={(event) => onOptionChange(index, "title", event.target.value)}
@@ -1543,7 +1543,7 @@ function TreatmentPlanView({
                 <textarea
                   className="plan-textarea"
                   rows={3}
-                  value={option.aims}
+                  value={cleanAiSourceMarkers(option.aims)}
                   aria-label={"Plan " + label + " aims"}
                   onChange={(event) => onOptionChange(index, "aims", event.target.value)}
                 />
@@ -1553,7 +1553,7 @@ function TreatmentPlanView({
                 <textarea
                   className="plan-textarea"
                   rows={4}
-                  value={option.mechanics}
+                  value={cleanAiSourceMarkers(option.mechanics)}
                   aria-label={"Plan " + label + " mechanics"}
                   onChange={(event) => onOptionChange(index, "mechanics", event.target.value)}
                 />
@@ -1563,7 +1563,7 @@ function TreatmentPlanView({
                 <textarea
                   className="plan-textarea"
                   rows={3}
-                  value={option.checks}
+                  value={cleanAiSourceMarkers(option.checks)}
                   aria-label={"Plan " + label + " considerations"}
                   onChange={(event) => onOptionChange(index, "checks", event.target.value)}
                 />
@@ -1588,7 +1588,7 @@ function TreatmentPlanView({
           <textarea
             className="plan-textarea"
             rows={3}
-            value={plan.informationGaps}
+            value={cleanAiSourceMarkers(plan.informationGaps)}
             aria-label="Treatment information to confirm"
             onChange={(event) => onPlanChange("informationGaps", event.target.value)}
           />
@@ -2615,7 +2615,7 @@ function ClinicalAppPage() {
   };
 
   const updatePlan = (field: "problemList" | "goals" | "informationGaps", value: string) => {
-    setPlan((current) => ({ ...current, [field]: value }));
+    setPlan((current) => ({ ...current, [field]: cleanAiSourceMarkers(value) }));
     setPlanApproved(false);
     setSetupApproved(false);
     cancelSuggestions();
@@ -2625,7 +2625,7 @@ function ClinicalAppPage() {
     setPlan((current) => ({
       ...current,
       options: current.options.map((option, position) =>
-        position === index ? { ...option, [field]: value } : option,
+        position === index ? { ...option, [field]: cleanAiSourceMarkers(value) } : option,
       ),
     }));
     setPlanApproved(false);
@@ -2723,13 +2723,18 @@ function ClinicalAppPage() {
     setPlan({
       ...emptyPlan,
       ...storedPlan,
+      problemList: cleanAiSourceMarkers(String(storedPlan.problemList || "")),
+      goals: cleanAiSourceMarkers(String(storedPlan.goals || "")),
+      informationGaps: cleanAiSourceMarkers(String(storedPlan.informationGaps || "")),
+      primaryStrategy: cleanAiSourceMarkers(String(storedPlan.primaryStrategy || "")),
+      alternativeStrategy: cleanAiSourceMarkers(String(storedPlan.alternativeStrategy || "")),
       options: Array.from({ length: 3 }, (_, index) => {
         const old = Array.isArray(storedPlan.options) ? storedPlan.options[index] : null;
         return {
-          title: typeof old?.title === "string" ? old.title : "",
-          aims: typeof old?.aims === "string" ? old.aims : "",
-          mechanics: typeof old?.mechanics === "string" ? old.mechanics : "",
-          checks: typeof old?.checks === "string" ? old.checks : "",
+          title: typeof old?.title === "string" ? cleanAiSourceMarkers(old.title) : "",
+          aims: typeof old?.aims === "string" ? cleanAiSourceMarkers(old.aims) : "",
+          mechanics: typeof old?.mechanics === "string" ? cleanAiSourceMarkers(old.mechanics) : "",
+          checks: typeof old?.checks === "string" ? cleanAiSourceMarkers(old.checks) : "",
         };
       }),
       selectedOption: null,
