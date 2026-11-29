@@ -253,7 +253,7 @@ for (const [source, token, label] of [
   [photoWorkspace, 'Reference photographs', 'collapsible five-view reference'],
   [photoMatch, 'fdiForToothId', 'valid tooth identification'],
   [photoMatch, 'Illustrative, deliberately small labiolingual hints only', 'non-exact photo hint acknowledgement'],
-  [genericViewer, 'onToothEdit={photoFit ? onPhotoToothEdit : undefined}', 'shared generic tooth viewer'],
+  [genericViewer, 'onToothEdit={photoFit && !readOnly ? onPhotoToothEdit : undefined}', 'shared generic tooth viewer'],
   [genericViewer, 'CC BY-SA 2.1 JP', 'model source license'],
   [scan, 'Scan and segmentation', 'retained advanced STL/PLY engine'],
   [clinicalAI, 'body?.mode === "photo_3d_match"', 'server mode'],
