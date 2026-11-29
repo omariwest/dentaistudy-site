@@ -7,12 +7,17 @@ export const cephLandmarks = [
 
 export type CephLandmark = (typeof cephLandmarks)[number];
 export type CephPoint = { x: number; y: number };
+export type CephQualityReview = {
+  assessment: "no_obvious_issue" | "review_required" | "uncertain" | "unavailable" | "stale";
+  flags: Array<{ landmark: CephLandmark; reason: string }>;
+};
 export type CephTrace = {
   imageUrl: string;
   imageWidth: number;
   imageHeight: number;
   points: CephPoint[];
   modalityVerified: boolean;
+  aiReview?: CephQualityReview;
   approved: boolean;
   corrected: boolean;
 };
