@@ -122,7 +122,7 @@ for (const [label, source, busy] of [
     throw new Error(`V1 validation failed: ${label} working button must expose progress state.`);
   }
 }
-if (!ceph.includes('aria-busy={busy} onClick={() => void run()}') ||
+if (!ceph.includes('aria-busy={busy} onClick={sessionActive ? () => void run() : onSignIn}') ||
     !css.includes('.ai-review-button[aria-busy="true"],') ||
     !css.includes('.ceph-tracing__actions > .app-quiet-button[aria-busy="true"]') ||
     !css.includes('animation: clinical-action-shimmer 1.45s linear infinite;') ||
@@ -151,7 +151,7 @@ if (css.includes(".case-workflow-page--split") || app.includes("case-workflow-pa
 const photoFirstGate = [
   'const missingCount = intraoralPhotoSlots.filter((slot) => !photos[slot.key]).length;',
   'const planningReady = missingCount === 0 && !scopeIssue;',
-  'const cephVerified = Boolean(photos.ceph && cephTrace?.approved && cephAngles(cephTrace.points));',
+  'cephTrace.modalityVerified === true &&',
   'const canOpenTreatment = planningReady && diagnosis.approved && cephVerified;',
   'activeSection === "Case" ? "Findings" : activeSection === "Findings" ? "Plan" : "Setup"',
   '(activeSection === "Findings" ? canOpenTreatment : planApproved)',
@@ -178,7 +178,7 @@ if (!cephEdits.includes('if (cephTrace?.approved) {') ||
     !cephReapproval.includes('setCephTrace(next);') ||
     cephReapproval.includes('setDiagnosis((current) => ({ ...current, approved: false }));') ||
     !ceph.includes('corrected: true, approved: false') ||
-    !ceph.includes('if (current?.approved) onTraceChange({ ...current, approved: false });') ||
+    !ceph.includes('if (trace) onTraceChange(null);') ||
     !app.includes('if (key !== "ceph" || photos.ceph) {')) {
   throw new Error("V1 validation failed: cephalometric approval and edited-landmark invalidation must preserve the review flow.");
 }
