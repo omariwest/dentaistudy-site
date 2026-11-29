@@ -79,12 +79,18 @@ export default function CephAnalysis({
   onTraceChange,
   onApprove,
   onOpenRecords,
+  sessionActive,
+  onSignIn,
+  onCheckModality,
 }: {
   photo?: SourcePhoto;
   trace: CephTrace | null;
   onTraceChange: (next: CephTrace | null) => void;
   onApprove: (next: CephTrace) => void;
   onOpenRecords: () => void;
+  sessionActive: boolean;
+  onSignIn: () => void;
+  onCheckModality: (file: File) => Promise<"lateral_cephalogram" | "panoramic_radiograph" | "other" | "uncertain">;
 }) {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -114,21 +120,43 @@ export default function CephAnalysis({
     dragRef.current = null;
   }, [photo?.previewUrl]);
 
-  const current = photo && trace?.imageUrl === photo.previewUrl ? trace : null;
+  useEffect(() => {
+    if (sessionActive) return;
+    runRef.current += 1;
+    workerRef.current?.terminate();
+    workerRef.current = null;
+    setBusy(false);
+    setProgress("");
+  }, [sessionActive]);
+
+  const current = photo && trace?.imageUrl === photo.previewUrl && trace.modalityVerified === true ? trace : null;
   const currentAngles = current ? cephAngles(current.points) : null;
   const imageWidth = current?.imageWidth || dimensions.width;
   const imageHeight = current?.imageHeight || dimensions.height;
 
   const run = async () => {
-    if (!photo || busy) return;
-    if (current?.approved) onTraceChange({ ...current, approved: false });
+    if (!photo || busy || !sessionActive) return;
+    if (trace) onTraceChange(null);
     const request = ++runRef.current;
     setBusy(true);
     setError("");
-    setProgress("Preparing image…");
+    setProgress("Checking radiograph view…");
     workerRef.current?.terminate();
     workerRef.current = null;
+    let viewConfirmed = false;
     try {
+      const view = await onCheckModality(photo.file);
+      if (request !== runRef.current) return;
+      if (view !== "lateral_cephalogram") {
+        setError(view === "panoramic_radiograph"
+          ? "This is a panoramic radiograph. Upload a lateral cephalogram for tracing."
+          : "A lateral cephalogram could not be confirmed. Upload a clear lateral-view radiograph.");
+        setBusy(false);
+        setProgress("");
+        return;
+      }
+      viewConfirmed = true;
+      setProgress("Preparing landmark detection…");
       const { input, width, height } = await prepareCephInput(photo.file);
       if (request !== runRef.current) return;
       setDimensions({ width, height });
@@ -153,6 +181,7 @@ export default function CephAnalysis({
               imageWidth: width,
               imageHeight: height,
               points: event.data.points,
+              modalityVerified: true,
               approved: false,
               corrected: false,
             });
@@ -175,7 +204,9 @@ export default function CephAnalysis({
       worker.postMessage({ kind: "run", id: request, pixels: input, width, height }, [input.buffer]);
     } catch {
       if (request !== runRef.current) return;
-      setError("Could not read the radiograph. Choose another JPG, PNG or WebP.");
+      setError(viewConfirmed
+        ? "Could not process this radiograph. Try another JPG, PNG or WebP."
+        : "Image-type verification is unavailable. Please reconnect and try again.");
       setBusy(false);
       setProgress("");
     }
@@ -238,9 +269,11 @@ export default function CephAnalysis({
             <>
               <div className="ceph-tracing__actions">
                 <button type="button" className="app-quiet-button" disabled={busy}
-                  aria-busy={busy} onClick={() => void run()}>
+                  aria-busy={busy} onClick={sessionActive ? () => void run() : onSignIn}>
                   <span aria-live="polite">
-                    {busy ? progress || "Preparing image…" : current ? "Run again" : "Detect landmarks"}
+                    {!sessionActive ? "Sign in to verify image"
+                      : busy ? progress || "Checking image…"
+                      : current ? "Run again" : "Verify image & trace"}
                   </span>
                 </button>
                 {current && (
@@ -334,7 +367,9 @@ export default function CephAnalysis({
                   />
                 )}
               </div>
-              <p className="ceph-tracing__caption">Drag a point to adjust it. Use arrow keys for fine movement.</p>
+              <p className="ceph-tracing__caption">{current
+                ? "Drag a point to adjust it. Use arrow keys for fine movement."
+                : "A resized image is checked by AI only when you request tracing; landmark detection then runs on this device."}</p>
             </>
           )}
         </div>
