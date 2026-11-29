@@ -1092,6 +1092,45 @@ a {
   gap: 10px;
 }
 
+/* Fill the existing record/diagnosis grid rows rather than leave mismatched dead space. */
+.case-content-grid--records,
+.case-content-grid--diagnosis { align-items: stretch; }
+
+.case-content-grid--records > .case-section {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.case-content-grid--records .case-photo-grid {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(132px, 1fr);
+}
+
+.case-content-grid--records .case-photo-slot {
+  display: flex;
+  flex-direction: column;
+}
+
+.case-content-grid--records .case-photo-slot__preview {
+  aspect-ratio: auto;
+  min-height: 110px;
+  flex: 1 1 auto;
+}
+
+.case-content-grid--diagnosis > .case-content-column {
+  height: 100%;
+  align-content: stretch;
+}
+
+.case-content-grid--diagnosis > .case-content-column:first-child {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.case-content-grid--diagnosis > .case-content-column:first-child > .case-section:last-child {
+  height: 100%;
+}
+
 .case-content-grid .case-section {
   width: 100%;
   min-width: 0;
@@ -3178,6 +3217,7 @@ a {
 .photo-match__rail-title,.photo-match__panel-heading{padding-bottom:10px;border-bottom:1px solid #e4e8ef}
 .photo-match__rail-title strong,.photo-match__panel-heading strong{font-size:.75rem}
 .photo-match__rail-title span,.photo-match__panel-heading span{color:#8993a1;font-size:.62rem}
+.photo-match__rail-title span{white-space:nowrap;flex:0 0 auto}
 .photo-match__photo-list{display:grid;min-width:0;gap:7px}
 .photo-match__photo-list figure{margin:0;min-width:0;overflow:hidden;border:1px solid #e0e4ea;border-radius:8px;background:#f8f9fb}
 .photo-match__photo-list img{display:block;width:100%;height:clamp(62px,9dvh,87px);object-fit:contain;background:#e9edf3}
@@ -3533,6 +3573,22 @@ a {
   color: #596473;
   font-size: 0.69rem;
   font-weight: 700;
+}
+
+/* The entire problem/goals drafting surface communicates the running request. */
+.case-workflow-page--plan > .case-section[aria-busy="true"] .plan-objectives-grid label > span {
+  background: linear-gradient(100deg, #625b89 18%, #a08de7 43%, #625b89 66%);
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: clinical-action-shimmer 1.45s linear infinite;
+}
+
+.case-workflow-page--plan > .case-section[aria-busy="true"] .plan-objectives-grid textarea {
+  background: linear-gradient(100deg, #f0eef8 20%, #fff 42%, #f0eef8 63%);
+  background-size: 200% 100%;
+  animation: clinical-action-shimmer 1.45s linear infinite;
 }
 
 .plan-options-empty {
