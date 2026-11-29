@@ -1,4 +1,4 @@
-import { createSupabaseContext } from "npm:@supabase/server@1.9.2";
+import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
 const MODEL = "gemini-3.5-flash-lite";
@@ -525,28 +525,42 @@ Deno.serve(async (req: Request) => {
   }
 
   console.info("BM_STAGE auth_start");
-  let authContext;
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.match(/^Bearer\s+(\S+)$/i)?.[1];
+
+  if (!token) {
+    console.warn("BM_AUTH_REJECT", { code: "MISSING_BEARER", status: 401 });
+    return json({
+      error: "AUTH_REQUIRED",
+      message: "Sign in is required before sending clinical case data to AI.",
+    }, 401);
+  }
+
   try {
-    authContext = await withDeadline(createSupabaseContext(req, { auth: "user" }), 12_000, "AUTH_TIMEOUT");
+    const authClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    const { data: { user }, error: authError } = await withDeadline(
+      authClient.auth.getUser(token),
+      12_000,
+      "AUTH_TIMEOUT",
+    );
+
+    if (authError || !user?.id) {
+      console.warn("BM_AUTH_REJECT", {
+        code: authError?.code ?? "NO_USER",
+        status: authError?.status ?? 401,
+      });
+      return json({
+        error: "AUTH_REQUIRED",
+        message: "Sign in is required before sending clinical case data to AI.",
+      }, 401);
+    }
   } catch (error: any) {
     console.error("BRACKETMOTION_AUTH_CONTEXT_ERROR", String(error?.message || "unknown").slice(0, 100));
     return json({ error: "AUTH_UNAVAILABLE", message: "Sign-in verification is temporarily unavailable." }, 503);
-  }
-  const { data: auth, error: authError } = authContext;
-
-  if (authError || !auth?.userClaims?.id) {
-    console.warn("BM_AUTH_REJECT", {
-      code: authError?.code ?? null,
-      status: authError?.status ?? null,
-      hasUserId: Boolean(auth?.userClaims?.id),
-    });
-    return json(
-      {
-        error: "AUTH_REQUIRED",
-        message: "Sign in is required before sending clinical case data to AI.",
-      },
-      authError?.status ?? 401,
-    );
   }
 
   console.info("BM_STAGE auth_ok");
