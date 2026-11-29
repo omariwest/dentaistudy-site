@@ -92,6 +92,7 @@ export default function PhotoMatchWorkspace({
             <ClinicalViewer photoFit={fit}
               selectedFdi={selectedFdi}
               onSelectFdi={setSelectedFdi}
+              readOnly={isStages}
               onPhotoToothEdit={isStages ? undefined : changeTooth} />
           </div>
           <aside className="photo-match__panel" aria-label="3D fit review">
