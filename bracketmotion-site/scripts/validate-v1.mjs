@@ -311,11 +311,11 @@ if (fs.existsSync(new URL("../src/ScanWorkflow.tsx", import.meta.url)) ||
 const representativeFamilies = [
   ["Class I crowding / non-extraction", [
     [app, "maxillaryCrowding"], [app, "mandibularCrowding"],
-    [clinicalAI, "Initial alignment"], [photoWorkspace, "Photographic findings"],
+    [clinicalAI, "Initial alignment"], [photoWorkspace, "Photo findings ("],
   ]],
   ["Class I spacing", [
     [app, "maxillaryCrowding"], [clinicalAI, "Space closure"],
-    [photoMatch, "spacing"], [photoWorkspace, "Model adjustments"],
+    [photoMatch, "spacing"], [photoWorkspace, "Tooth controls"],
   ]],
   ["First-premolar extraction decision", [
     [app, "plan.selectedOption"], [clinicalAI, "extractions"],
