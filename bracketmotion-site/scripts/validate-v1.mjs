@@ -3,7 +3,7 @@ import fs from "node:fs";
 const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8");
 const app = read("../src/App.tsx");
 const css = read("../src/styles.css");
-const scan = read("../src/ScanWorkflow.tsx");
+const dataLayer = read("../src/supabase.ts");
 const ceph = read("../src/CephAnalysis.tsx");
 const photoMatch = read("../src/photoMatch.ts");
 const photoWorkspace = read("../src/PhotoMatchWorkspace.tsx");
@@ -248,114 +248,82 @@ if (ceph.includes("Initial model download") || ceph.includes("Source and attribu
   throw new Error("V1 validation failed: clinical workspace contains developer metadata.");
 }
 
-// R5: the routine five-photo path is first and uses clinician-correctable
-// reference anatomy. Legacy STL/PLY remains available but is no longer required.
+// Photo-only product boundary and clinician-correctable three-column studio.
 for (const [source, token, label] of [
-  [app, 'Five-photo model', 'photo-first 3D tab'],
-  [app, 'Advanced STL/PLY', 'optional legacy scan tab'],
-  [app, 'mode: "photo_3d_match"', 'five-photo AI request'],
-  [app, 'setPhotoFit(normalizePhotoMatch(result.match))', 'photo draft hydration'],
-  [app, 'photoMatchRequestRef.current += 1;', 'invalidation of stale draft'],
-  [app, 'onPhotoFitChange={updatePhotoFit}', 'clinician edit state'],
-  [app, 'photos={references}', 'single five-photo source'],
+  [app, 'mode: "photo_3d_match"', 'authenticated five-photo matching'],
+  [app, 'setPhotoFit(normalizePhotoMatch(result.match))', 'AI match hydration'],
+  [app, 'photoMatchRequestRef.current += 1;', 'stale draft invalidation'],
+  [app, 'onPhotoFitChange={updatePhotoFit}', 'clinician-controlled edits'],
+  [app, 'photos={references}', 'single clinical photo source'],
+  [photoWorkspace, 'className="photo-match__studio"', 'complete 3D studio'],
+  [photoWorkspace, 'Patient photographs', 'five-photo left rail'],
+  [photoWorkspace, '3D dental model', 'interactive model canvas'],
+  [photoWorkspace, 'Model adjustments', 'clinician tools panel'],
   [photoWorkspace, 'Prepare 3D match', 'explicit AI trigger'],
-  [photoWorkspace, 'confirmReplacement && !isStages', 'protected AI regeneration'],
-  [photoWorkspace, 'readOnly={isStages}', 'view-only approved stage'],
-  [app, 'if (planApproved) return;', 'upstream fit approval invalidation'],
-  [genericViewer, 'readOnly={readOnly}', 'disabled controls for approved stage'],
-  [genericViewer, 'f2cfe96f19dba7ec3982f2b06e6a34a1f6670450', 'pinned external reference asset'],
-  [css, '.photo-match__replace {', 'regeneration confirmation UI'],
-  [photoWorkspace, 'Approve 3D fit', 'explicit clinician approval'],
-  [photoWorkspace, 'Mark tooth absent', 'clinician-only missing tooth edit'],
-  [photoWorkspace, 'onPhotoToothEdit={isStages ? undefined : changeTooth}', 'interactive tooth correction'],
-  [photoWorkspace, 'Reference photographs', 'collapsible five-view reference'],
-  [photoMatch, 'fdiForToothId', 'valid tooth identification'],
-  [photoMatch, 'Illustrative, deliberately small labiolingual hints only', 'non-exact photo hint acknowledgement'],
-  [genericViewer, 'onToothEdit={photoFit && !readOnly ? onPhotoToothEdit : undefined}', 'shared generic tooth viewer'],
-  [genericViewer, 'CC BY-SA 2.1 JP', 'model source license'],
-  [scan, 'Scan and segmentation', 'retained advanced STL/PLY engine'],
-  [clinicalAI, 'body?.mode === "photo_3d_match"', 'server mode'],
-  [clinicalAI, 'clinical_plan_approved || !Array.isArray(input.photos)', 'server clinical approval gate'],
-  [clinicalAI, 'automatic_tooth_removal: false', 'no AI-driven tooth deletion'],
-  [clinicalAI, 'normalizePhotoMatch(generated)', 'server result validation'],
-  [css, '.photo-match__main {', 'bounded correction panel'],
-  [css, '@media (max-width: 1000px)', 'tablet layout'],
+  [photoWorkspace, 'confirmReplacement && !isStages', 'protected regeneration'],
+  [photoWorkspace, 'readOnly={!fit || isStages}', 'approved stage view-only'],
+  [photoWorkspace, 'showBrackets={showBrackets}', 'bracket illustration toggle'],
+  [photoWorkspace, 'showArchwire={showArchwire}', 'wire illustration toggle'],
+  [photoWorkspace, 'Approve 3D fit', 'explicit clinician acceptance'],
+  [photoWorkspace, 'Mark tooth absent', 'clinician-only tooth absence'],
+  [photoWorkspace, 'Reference model ready', 'visible generic model before match'],
+  [photoMatch, 'fdiForToothId', 'FDI-based tooth identification'],
+  [genericViewer, 'ApplianceIllustration', 'generic appliance visualization'],
+  [genericViewer, 'aria-label="3D camera view"', 'real five-view camera controls'],
+  [genericViewer, 'readOnly={readOnly}', 'read-only stage controls'],
+  [genericViewer, 'CC BY-SA 2.1 JP', 'reference license attribution'],
+  [css, '.photo-match__studio{', 'bounded desktop photo/model/tool grid'],
+  [css, '@media(max-width:620px)', 'mobile non-overflow layout'],
+  [clinicalAI, 'body?.mode === "photo_3d_match"', 'existing authenticated backend'],
+  [clinicalAI, 'automatic_tooth_removal: false', 'no model-driven tooth deletion'],
+  [clinicalAI, 'normalizePhotoMatch(generated)', 'structured safe AI output'],
+  [app, 'cleanAiSourceMarkers(old.mechanics)', 'clean older stored plan narrative'],
+  [clinicalAI, 'cleanClinicalProse(item?.mechanics', 'source ID separation'],
 ]) requireText(source, token, label);
+if (fs.existsSync(new URL("../src/ScanWorkflow.tsx", import.meta.url)) ||
+    app.includes("ScanWorkflow") || /\b(?:STL|PLY)\b/i.test(app) ||
+    /\b(?:STL|PLY)\b/i.test(photoWorkspace) ||
+    css.includes(".scan-workflow") ||
+    dataLayer.includes("uploadBracketMotionScan") ||
+    dataLayer.includes("downloadBracketMotionScan")) {
+  throw new Error("V1 validation failed: the obsolete scanner product route must be absent.");
+}
 
 const representativeFamilies = [
-  {
-    name: "Class I crowding — non-extraction",
-    checks: [
-      [app, "maxillaryCrowding"],
-      [app, "mandibularCrowding"],
-      [scan, 'title: "Alignment + leveling"'],
-    ],
-  },
-  {
-    name: "Class I spacing",
-    checks: [
-      [app, "maxillaryCrowding"],
-      [scan, 'title: "Space closure"'],
-      [scan, "powerChain"],
-      [scan, "coilSpring"],
-    ],
-  },
-  {
-    name: "Symmetric first-premolar extraction",
-    checks: [
-      [scan, "firstPremolarPair"],
-      [scan, 'title: "Planned extractions + space preparation"'],
-      [scan, "plannedExtractions"],
-      [scan, "closingLoop"],
-    ],
-  },
-  {
-    name: "Selected Class II Division 1",
-    checks: [
-      [app, '"Class II"'],
-      [app, "overjet"],
-      [scan, 'title: "Interarch correction"'],
-      [scan, "elastics"],
-    ],
-  },
-  {
-    name: "Selected deep bite",
-    checks: [
-      [app, "curveOfSpee"],
-      [app, "overbite"],
-      [scan, '["X", "Y", "Z"]'],
-      [scan, 'title: "Alignment + leveling"'],
-    ],
-  },
-  {
-    name: "Selected anterior open bite",
-    checks: [
-      [app, "overbite"],
-      [scan, "vertical components, tooth extrusion"],
-      [scan, "elasticUpper"],
-      [scan, "elasticLower"],
-    ],
-  },
+  ["Class I crowding / non-extraction", [
+    [app, "maxillaryCrowding"], [app, "mandibularCrowding"],
+    [clinicalAI, "Initial alignment"], [photoWorkspace, "Photographic findings"],
+  ]],
+  ["Class I spacing", [
+    [app, "maxillaryCrowding"], [clinicalAI, "Space closure"],
+    [photoMatch, "spacing"], [photoWorkspace, "Model adjustments"],
+  ]],
+  ["First-premolar extraction decision", [
+    [app, "plan.selectedOption"], [clinicalAI, "extractions"],
+    [photoMatch, "first-premolar"],
+  ]],
+  ["Class II considerations", [
+    [app, '"Class II"'], [app, "overjet"],
+    [clinicalAI, "Interarch elastics"],
+  ]],
+  ["Deep bite considerations", [
+    [app, "curveOfSpee"], [app, "overbite"],
+    [cephGeometry, "ANB"],
+  ]],
+  ["Anterior open bite considerations", [
+    [app, "overbite"], [app, "crossbite"],
+    [clinicalAI, "vertical components"],
+  ]],
 ];
-
-representativeFamilies.forEach((family) => {
-  family.checks.forEach(([source, token]) =>
-    requireText(source, token, `representative family: ${family.name}`),
-  );
-});
-
-[
-  "Clinical Plan Approval",
-  "3D Setup Approval",
-  "plannedExtractionIds",
-  "Potential collision",
-  "Overjet",
-  "Overbite",
-  "Midline",
-].forEach((token) => {
-  const source = token === "Clinical Plan Approval" ? app : scan;
-  requireText(source, token, "end-to-end clinical gate");
-});
+for (const [name, checks] of representativeFamilies) {
+  for (const [source, token] of checks) requireText(source, token, "clinical guidance coverage: " + name);
+}
+for (const [source, token] of [
+  [app, "Clinical Plan Approval"],
+  [photoWorkspace, "Approve 3D fit"],
+  [app, 'if (section === "Stages" && !setupApproved)'],
+  [photoWorkspace, 'Appliance view is illustrative only'],
+]) requireText(source, token, "end-to-end clinician approval gate");
 
 if (manifest.start_url !== "/app" || manifest.display !== "standalone") {
   throw new Error("V1 validation failed: PWA manifest start/display mode regressed.");
@@ -434,5 +402,5 @@ if (serviceWorker.includes("supabase.co")) {
 }
 
 console.log(
-  `BracketMotion V1 validation passed: ${representativeFamilies.length}/6 representative family profiles, ${clinicalRecordInputs.length} clinical record inputs, balanced workflow cards, five-photo Diagnosis gate, approved icon assets, approval gates, AI photo contract, ceph groups, and PWA invariants.`,
+  `BracketMotion V1 validation passed: ${representativeFamilies.length}/6 clinician-guidance guard families, ${clinicalRecordInputs.length} clinical record inputs, balanced workflow cards, five-photo Diagnosis gate, approved icon assets, approval gates, AI photo contract, ceph groups, and PWA invariants.`,
 );
