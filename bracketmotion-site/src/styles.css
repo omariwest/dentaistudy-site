@@ -1099,6 +1099,11 @@ a {
   border: 1px solid #cbd2dc;
   border-radius: 10px;
 }
+ 
+/* Diagnosis confirmation is a separate decision, not fused to the preceding textarea. */
+.case-content-grid .case-section > .plan-approval-panel {
+  margin-top: 14px;
+}
 
 .case-content-grid .case-form-grid,
 .case-content-grid .finding-grid {
@@ -1469,9 +1474,8 @@ a {
 }
 
 .ceph-tracing__landmark .ceph-tracing__hit:focus-visible {
-  stroke: #ffffff;
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
+  /* The large hit target stays invisible; the selected landmark itself changes colour. */
+  stroke: transparent;
   outline: none;
 }
 
@@ -1484,7 +1488,8 @@ a {
 }
 
 .ceph-tracing__landmark .ceph-tracing__point.is-selected {
-  fill: #e3303d;
+  fill: #aebbc9;
+  stroke: #536477;
   stroke-width: 1.5;
 }
 
