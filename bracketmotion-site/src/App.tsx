@@ -774,12 +774,16 @@ type StoredRecordsState = {
 function ReadinessCard({
   planningReady,
   missingCount,
+  facialMissing,
   radiographsMissing,
+  caseDetailsReady,
   scopeIssue,
 }: {
   planningReady: boolean;
   missingCount: number;
+  facialMissing: number;
   radiographsMissing: number;
+  caseDetailsReady: boolean;
   scopeIssue: string;
 }) {
   if (scopeIssue) {
@@ -802,8 +806,8 @@ function ReadinessCard({
       </div>
       <p>
         {planningReady
-          ? "Five intraoral views and both radiographs added."
-          : `${5 - missingCount}/5 intraoral · ${2 - radiographsMissing}/2 radiographs. Complete both sets to continue.` }
+          ? "Five intraoral views, three facial views and both radiographs are ready."
+          : `${5 - missingCount}/5 intraoral · ${3 - facialMissing}/3 facial · ${2 - radiographsMissing}/2 radiographs${caseDetailsReady ? "" : " · Complete age, patient stage and chief complaint."}` }
       </p>
     </div>
   );
@@ -874,7 +878,9 @@ function CaseRecordsView({
   photoError,
   planningReady,
   missingCount,
+  facialMissing,
   radiographsMissing,
+  caseDetailsReady,
   scopeIssue,
   onOpenFindings,
 }: {
@@ -887,7 +893,9 @@ function CaseRecordsView({
   photoError: string;
   planningReady: boolean;
   missingCount: number;
+  facialMissing: number;
   radiographsMissing: number;
+  caseDetailsReady: boolean;
   scopeIssue: string;
   onOpenFindings: () => void;
 }) {
@@ -907,11 +915,13 @@ function CaseRecordsView({
       <ReadinessCard
         planningReady={planningReady}
         missingCount={missingCount}
+        facialMissing={facialMissing}
         radiographsMissing={radiographsMissing}
+        caseDetailsReady={caseDetailsReady}
         scopeIssue={scopeIssue}
       />
 
-      <div className="case-content-grid">
+      <div className="case-content-grid case-content-grid--records">
       <section className="case-section" aria-labelledby="case-details-title">
         <div className="case-section__heading">
           <div><h2 id="case-details-title">Patient and clinical history</h2></div>
@@ -1052,7 +1062,9 @@ function FindingsView({
   diagnosisError,
   planningReady,
   missingCount,
+  facialMissing,
   radiographsMissing,
+  caseDetailsReady,
   cephPhoto,
   cephTrace,
   onCephTraceChange,
@@ -1074,7 +1086,9 @@ function FindingsView({
   diagnosisError: string;
   planningReady: boolean;
   missingCount: number;
+  facialMissing: number;
   radiographsMissing: number;
+  caseDetailsReady: boolean;
   cephPhoto?: CasePhoto;
   cephTrace: CephTrace | null;
   onCephTraceChange: (next: CephTrace | null) => void;
@@ -1100,7 +1114,9 @@ function FindingsView({
       <ReadinessCard
         planningReady={planningReady}
         missingCount={missingCount}
+        facialMissing={facialMissing}
         radiographsMissing={radiographsMissing}
+        caseDetailsReady={caseDetailsReady}
         scopeIssue={scopeIssue}
       />
 
@@ -1124,7 +1140,7 @@ function FindingsView({
 
       </section>
 
-      <div className="case-content-grid">
+      <div className="case-content-grid case-content-grid--diagnosis">
         <div className="case-content-column">
       <section className="case-section" aria-labelledby="diagnosis-draft-title" aria-busy={diagnosisLoading}>
         <div className="case-section__heading">
@@ -2303,8 +2319,14 @@ function ClinicalAppPage() {
   }, [planApproved]);
 
   const missingCount = intraoralPhotoSlots.filter((slot) => !photos[slot.key]).length;
+  const facialMissing = facialPhotoSlots.filter((slot) => !photos[slot.key]).length;
   const radiographsMissing = radiographSlots.filter((slot) => !photos[slot.key]).length;
-  const planningReady = missingCount === 0 && radiographsMissing === 0 && !scopeIssue;
+  const caseDetailsReady = /^\d{1,3}$/.test(caseDetails.age.trim()) &&
+    Number(caseDetails.age) >= 12 && Number(caseDetails.age) <= 110 &&
+    caseDetails.patientStage !== "Not specified" &&
+    Boolean(caseDetails.chiefComplaint.trim());
+  const planningReady = missingCount === 0 && facialMissing === 0 &&
+    radiographsMissing === 0 && caseDetailsReady && !scopeIssue;
   const cephVerified = Boolean(
     photos.ceph && cephTrace?.approved && cephTrace.modalityVerified === true &&
     cephTrace.imageUrl === photos.ceph.previewUrl && cephAngles(cephTrace.points),
@@ -2576,7 +2598,9 @@ function ClinicalAppPage() {
       return next;
     });
     if (key === "ceph") setCephTrace(null);
-    if (!file && (key === "pano" || key === "ceph")) setActiveSection("Case");
+    if (!file && [...intraoralPhotoSlots, ...facialPhotoSlots, ...radiographSlots].some((slot) => slot.key === key)) {
+      setActiveSection("Case");
+    }
     if (intraoralPhotoSlots.some((slot) => slot.key === key)) {
       photoMatchRequestRef.current += 1;
       setPhotoMatchLoading(false);
@@ -3024,7 +3048,7 @@ function ClinicalAppPage() {
       return;
     }
     if (!planningReady) {
-      setDiagnosisError("Add all five intraoral photographs and both radiographs before preparing a diagnosis.");
+      setDiagnosisError("Complete Clinical Records, including all ten photographs and radiographs, before preparing a diagnosis.");
       return;
     }
     const request = ++diagnosisRequestRef.current;
@@ -3481,9 +3505,11 @@ function ClinicalAppPage() {
               photoError={photoError}
               planningReady={planningReady}
               missingCount={missingCount}
+              facialMissing={facialMissing}
               radiographsMissing={radiographsMissing}
+              caseDetailsReady={caseDetailsReady}
               scopeIssue={scopeIssue}
-              onOpenFindings={() => setActiveSection("Findings")}
+              onOpenFindings={() => openSection("Findings")}
             />
           ) : activeSection === "Findings" ? (
             <FindingsView
@@ -3520,7 +3546,9 @@ function ClinicalAppPage() {
               diagnosisError={diagnosisError}
               planningReady={planningReady}
               missingCount={missingCount}
+              facialMissing={facialMissing}
               radiographsMissing={radiographsMissing}
+              caseDetailsReady={caseDetailsReady}
             />
           ) : activeSection === "Plan" ? (
             <TreatmentPlanView
