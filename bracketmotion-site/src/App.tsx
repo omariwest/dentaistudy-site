@@ -531,6 +531,19 @@ async function prepareDiagnosisPhoto(file: File) {
   }
 }
 
+type CephRadiographView = "lateral_cephalogram" | "panoramic_radiograph" | "other" | "uncertain";
+
+async function checkCephRadiographView(file: File): Promise<CephRadiographView> {
+  const image = await prepareDiagnosisPhoto(file);
+  const result = await invokeBracketMotionClinicalReview({
+    mode: "ceph_modality_check",
+    image,
+  });
+  const view = result?.view;
+  return view === "lateral_cephalogram" || view === "panoramic_radiograph" ||
+    view === "other" ? view : "uncertain";
+}
+
 const facialPhotoSlots: Array<{ key: PhotoKey; title: string }> = [
   { key: "faceFront", title: "Frontal face" },
   { key: "smile", title: "Smile" },
@@ -1239,6 +1252,9 @@ function FindingsView({
             onTraceChange={onCephTraceChange}
             onApprove={onApproveCeph}
             onOpenRecords={onOpenRecords}
+            sessionActive={sessionActive}
+            onSignIn={onSignIn}
+            onCheckModality={checkCephRadiographView}
           />
         </Suspense>
       </section>
@@ -2281,7 +2297,10 @@ function ClinicalAppPage() {
 
   const missingCount = intraoralPhotoSlots.filter((slot) => !photos[slot.key]).length;
   const planningReady = missingCount === 0 && !scopeIssue;
-  const cephVerified = Boolean(photos.ceph && cephTrace?.approved && cephAngles(cephTrace.points));
+  const cephVerified = Boolean(
+    photos.ceph && cephTrace?.approved && cephTrace.modalityVerified === true &&
+    cephTrace.imageUrl === photos.ceph.previewUrl && cephAngles(cephTrace.points),
+  );
   const canOpenTreatment = planningReady && diagnosis.approved && cephVerified;
   const userId = session?.user.id ?? null;
   const doctorProfile = session?.user.user_metadata?.bracketmotion_profile as
