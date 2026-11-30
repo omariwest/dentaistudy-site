@@ -85,6 +85,7 @@ def main():
     ap.add_argument("--case", type=int, choices=(0, 1), default=0)
     ap.add_argument("--stage0-maxiter", type=int, default=0, help="Bounded stage-0 camera M-step; 0 retains E-step-only preflight")
     ap.add_argument("--stage0-passes", type=int, choices=(1, 3, 6), default=1, help="1 original pass (default), or 3/6 rollback-safe original camera E/M passes")
+    ap.add_argument("--initial-relative-z", type=int, choices=(0, 3, 6), default=0, help="Original source frontal jaw-depth initialization candidates; default 0 preserves selected v108")
     ap.add_argument("--stage2-maxiter", type=int, default=0, help="Bounded stage-1/2 tooth pose M-steps; 0 keeps 18C3A behavior")
     ap.add_argument("--stage3-maxiter", type=int, default=0, help="Bounded original tooth shape M-step; requires stage-2")
     ap.add_argument("--fitted-h5", type=Path, help="Newly computed research H5; only with stage-3 enabled")
@@ -138,6 +139,10 @@ def main():
     )
     if len(em.P_true) != 5 or any(len(x) < 100 for x in em.P_true):
         raise ValueError("Original optimizer did not import all five learned edges")
+    # Single original-author jaw-depth initialization candidate, no grid search.
+    # The flag defaults to 0 and preserves our verified v108 behavior.
+    if args.initial_relative_z:
+        em.assignValue2RelaPoseParamByName("rela.t.z", float(args.initial_relative_z))
     em.expectation_step_5Views(-1, verbose=False)
     losses = [float(x) for x in em.loss_expectation_step]
     total = float(em.get_e_loss())
@@ -476,6 +481,7 @@ def main():
         "shape_model": [int(v) for v in means.shape],
         "initial_loss_by_view": losses,
         "initial_total_loss": total,
+        "source_initial_relative_z": args.initial_relative_z,
         "elapsed_seconds": round(time.perf_counter() - t0, 3),
         "full_parametric_optimization": "not_run",
         "3d_output": "not_generated",

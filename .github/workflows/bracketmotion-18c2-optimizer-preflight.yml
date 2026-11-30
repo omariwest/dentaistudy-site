@@ -1,4 +1,4 @@
-name: BracketMotion preferred 3-pass camera EM research QA
+name: BracketMotion 18C3J original jaw-depth candidate comparison
 on:
   push:
     branches: [bracketmotion]
@@ -68,6 +68,7 @@ jobs:
             --case 0 \
             --stage0-maxiter 15 \
             --stage0-passes 3 \
+            --initial-relative-z 3 \
             --stage2-maxiter 20 \
             --stage3-maxiter 20 \
             --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
@@ -99,7 +100,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bracketmotion-preferred-3pass-v109-regression
+          name: bracketmotion-18c3j-original-jaw-depth-3-probe
           path: |
             ${{ runner.temp }}/parametric-stage3.json
             ${{ runner.temp }}/NEW-photo-fit-case0.h5
