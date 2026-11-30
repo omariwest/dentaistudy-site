@@ -1,10 +1,12 @@
-name: BracketMotion 18C3B bounded FDI tooth-pose optimizer
+name: BracketMotion 18C3C original tooth-shape fit and new 28-FDI GLB
 on:
   push:
     branches: [bracketmotion]
     paths:
       - .github/workflows/bracketmotion-18c2-optimizer-preflight.yml
       - bracketmotion-site/reconstruction/preflight_parametric_fit.py
+      - bracketmotion-site/reconstruction/export_emopt.py
+      - bracketmotion-site/reconstruction/verify_saved_cases.py
       - bracketmotion-site/reconstruction/evaluate_public_boundaries.py
       - bracketmotion-site/reconstruction/source_contract.py
 permissions:
@@ -55,22 +57,47 @@ jobs:
           python bracketmotion-site/reconstruction/evaluate_public_boundaries.py \
             --upstream "$RUNNER_TEMP/sjtu-five-photo" \
             --out "$RUNNER_TEMP/public-boundaries"
-      - name: Execute bounded original stage-0 and stage-1/2 FDI tooth pose M-steps
+      - name: Fit camera and 28 FDI tooth poses, then new individual tooth shapes
         shell: bash
         run: |
           set -euo pipefail
           python bracketmotion-site/reconstruction/preflight_parametric_fit.py \
             --upstream "$RUNNER_TEMP/sjtu-five-photo" \
             --masks "$RUNNER_TEMP/public-boundaries" \
-            --out "$RUNNER_TEMP/parametric-stage2.json" \
+            --out "$RUNNER_TEMP/parametric-stage3.json" \
             --case 0 \
             --stage0-maxiter 3 \
-            --stage2-maxiter 5
-      - name: Archive research-only FDI tooth-pose diagnostic
+            --stage2-maxiter 5 \
+            --stage3-maxiter 5 \
+            --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5"
+      - name: Export newly fitted FDI teeth to individual GLB nodes and verify geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT=bracketmotion-site/reconstruction
+          python "$ROOT/export_emopt.py" \
+            --h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
+            --glb "$RUNNER_TEMP/NEW-photo-fit-case0.glb" \
+            --manifest "$RUNNER_TEMP/NEW-photo-fit-case0-manifest.json" \
+            --origin new_five_photo_fit --max-faces 6000
+          python "$ROOT/verify_saved_cases.py" \
+            --h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
+            --glb "$RUNNER_TEMP/NEW-photo-fit-case0.glb" \
+            --manifest "$RUNNER_TEMP/NEW-photo-fit-case0-manifest.json" \
+            --research-stage 18C3C \
+            --report "$RUNNER_TEMP/photo-fit-mesh-qa.json" \
+            --preview "$RUNNER_TEMP/photo-fit-mesh-native-views.png"
+      - name: Archive short-lived public-case fitted-model and integrity evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: task18c3b-public-tooth-pose-report
-          path: ${{ runner.temp }}/parametric-stage2.json
+          name: task18c3c-new-public-photo-fitted-model
+          path: |
+            ${{ runner.temp }}/parametric-stage3.json
+            ${{ runner.temp }}/NEW-photo-fit-case0.h5
+            ${{ runner.temp }}/NEW-photo-fit-case0.glb
+            ${{ runner.temp }}/NEW-photo-fit-case0-manifest.json
+            ${{ runner.temp }}/photo-fit-mesh-qa.json
+            ${{ runner.temp }}/photo-fit-mesh-native-views.png
           if-no-files-found: ignore
           retention-days: 3

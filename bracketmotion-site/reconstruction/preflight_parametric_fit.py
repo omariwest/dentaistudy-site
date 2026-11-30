@@ -5,7 +5,7 @@ public SJTU photos. It loads statistical teeth priors and attempts the actual
 EMOpt5Views initialization, camera fitting and optional per-tooth pose M-steps.
 NO saved demo H5 is read, and no fake reconstructed result is produced on failure.
 
-This is an optimizer feasibility check, not a complete patient reconstruction.
+This is an optimizer feasibility check, not a clinically validated reconstruction.
 """
 from __future__ import annotations
 
@@ -85,11 +85,17 @@ def main():
     ap.add_argument("--case", type=int, choices=(0, 1), default=0)
     ap.add_argument("--stage0-maxiter", type=int, default=0, help="Bounded stage-0 camera M-step; 0 retains E-step-only preflight")
     ap.add_argument("--stage2-maxiter", type=int, default=0, help="Bounded stage-1/2 tooth pose M-steps; 0 keeps 18C3A behavior")
+    ap.add_argument("--stage3-maxiter", type=int, default=0, help="Bounded original tooth shape M-step; requires stage-2")
+    ap.add_argument("--fitted-h5", type=Path, help="Newly computed research H5; only with stage-3 enabled")
     args = ap.parse_args()
     if args.stage0_maxiter not in (0, 2, 3, 4, 5):
         ap.error("--stage0-maxiter must be 0 (original preflight), or 2-5")
     if args.stage2_maxiter not in (0, 2, 3, 4, 5) or (args.stage2_maxiter and not args.stage0_maxiter):
         ap.error("--stage2-maxiter requires stage-0 fitting and must be 2-5")
+    if args.stage3_maxiter not in (0, 3, 5, 8) or bool(args.stage3_maxiter) != bool(args.fitted_h5):
+        ap.error("--stage3-maxiter 3/5/8 requires --fitted-h5; neither is allowed alone")
+    if args.stage3_maxiter and not args.stage2_maxiter:
+        ap.error("--stage3-maxiter requires stage-2 tooth-pose optimization")
 
     upstream = args.upstream.resolve()
     if not (upstream / "emopt5views.py").is_file():
@@ -279,6 +285,69 @@ def main():
             },
         }
 
+    stage3 = None
+    if args.stage3_maxiter:
+        # Original method optimizes 28 independent 10-component statistical
+        # tooth shapes. The preceding accepted tooth poses are preserved.
+        pose_only = em.X_trans.copy()
+        shape_loss_before = float(em.get_e_loss())
+        em.maximization_step_5Views(
+            stage=3, step=-1, maxiter=args.stage3_maxiter, verbose=False
+        )
+        shape_m_loss = float(em.loss_maximization_step)
+        em.expectation_step_5Views(stage=3, verbose=False)
+        shape_loss_after = float(em.get_e_loss())
+        coef = em.featureVec.copy()
+        shape_delta = np.max(
+            np.linalg.norm(em.X_trans - pose_only, axis=2), axis=1
+        )
+        deformed_count = int(np.count_nonzero(shape_delta > 1e-6))
+        if not np.isfinite([shape_m_loss, shape_loss_after, *shape_delta]).all():
+            raise ValueError("Original stage-3 M/E objective or geometry is nonfinite")
+        if em.X_trans.shape != (28, POINTS_PER_TOOTH, 3) or not np.isfinite(coef).all():
+            raise ValueError("Stage-3 feature vectors or FDI tooth coordinates invalid")
+        if shape_loss_after >= shape_loss_before:
+            raise ValueError(
+                "Stage-3 shape fit did not improve five-view objective; "
+                "do not export rejected teeth"
+            )
+        if deformed_count < 1 or float(np.max(np.abs(coef))) <= 1e-8:
+            raise ValueError("Stage-3 did not deform an actual FDI tooth")
+        if args.fitted_h5.exists():
+            raise FileExistsError("Refusing to overwrite an existing H5 model")
+        # The ORIGINAL research writer now saves NEW geometry produced by
+        # this five-photo optimization run, never a published demo-result H5.
+        em.saveDemo2H5(str(args.fitted_h5))
+        import h5py
+        from export_emopt import load_saved_reconstruction
+        upper, lower = load_saved_reconstruction(args.fitted_h5)
+        saved = np.concatenate((upper, lower), axis=0)
+        with h5py.File(args.fitted_h5, "r") as saved_h5:
+            saved_features = np.asarray(saved_h5["EMOPT"]["FEATURE_VEC"])
+        if not np.allclose(saved, em.X_trans, atol=1e-8, rtol=1e-8):
+            raise ValueError("Generated H5 tooth positions differ from optimizer output")
+        if not np.allclose(saved_features, coef, atol=1e-8, rtol=1e-8):
+            raise ValueError("Generated H5 shape coefficients differ from fitted parameters")
+        stage3 = {
+            "bounded_maxiter": args.stage3_maxiter,
+            "m_loss": shape_m_loss,
+            "e_loss_before": shape_loss_before,
+            "e_loss_after": shape_loss_after,
+            "independent_fdi_teeth": 28,
+            "number_of_shape_deformed_teeth": deformed_count,
+            "shape_coefficient_max_abs": float(np.max(np.abs(coef))),
+            "max_fitted_surface_point_change_native_units": float(np.max(shape_delta)),
+            "per_fdi_max_point_shape_change_native_units": {
+                str(fdi): float(shape_delta[i]) for i, fdi in enumerate(FDI_ORDER)
+            },
+            "source_geometry": "newly_fitted_from_original_public_five_photo_masks",
+            "shape_model": "pinned_original_emopt_statistical_teeth",
+            "h5_output": args.fitted_h5.name,
+            "geometry_units": "unknown_upstream_native",
+            "independent_clinical_accuracy": "not_assessed",
+            "convergence": "not_established_bounded_m_step",
+        }
+
     report = {
         "stage": "18C2_original_optimizer_initial_expectation_only",
         "source_commit": UPSTREAM_COMMIT,
@@ -301,6 +370,11 @@ def main():
     if stage2 is not None:
         report["stage"] = "18C3B_original_bounded_fdi_tooth_pose_optimization"
         report["stage2_probe"] = stage2
+    if stage3 is not None:
+        report["stage"] = "18C3C_new_photo_derived_fdi_tooth_shape_and_h5"
+        report["stage3_probe"] = stage3
+        report["3d_output"] = "newly_calculated_H5_only_GL B_export_separate".replace("GL B", "GLB")
+        report["full_parametric_optimization"] = "bounded_initial_pass_not_full_convergence"
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({
@@ -311,6 +385,8 @@ def main():
         "stage0_camera_optimization": "PASSED" if stage0 is not None else "NOT_RUN",
         "stage2_tooth_pose_optimization": "PASSED" if stage2 is not None else "NOT_RUN",
         "changed_fdi_teeth": stage2["stage2"]["changed_teeth"] if stage2 is not None else 0,
+        "shape_deformed_fdi_teeth": stage3["number_of_shape_deformed_teeth"] if stage3 is not None else 0,
+        "new_h5_created": bool(stage3),
     }))
 
 

@@ -13,7 +13,7 @@ from pathlib import Path
 from source_contract import FDI_ORDER, tooth_structure_id
 
 
-def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path: Path, preview_path: Path):
+def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path: Path, preview_path: Path, research_stage: str = "18B"):
     import numpy as np
     import trimesh
 
@@ -25,6 +25,10 @@ def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path
     assert manifest["format"] == "glb"
     assert manifest["clinical_approval"] is False
     assert manifest["units"] == "unverified"
+    if research_stage not in ("18B", "18C3C"):
+        raise ValueError("Unexpected research stage")
+    expected_source = "new_five_photo_fit" if research_stage == "18C3C" else "upstream_saved_demo"
+    assert manifest.get("h5_source_kind") == expected_source
     assert {tooth["node"] for tooth in manifest["teeth"]} == expected_nodes
 
     scene = trimesh.load(str(glb_path), force="scene", process=False)
@@ -71,8 +75,8 @@ def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path
         raise ValueError("Collapsed dental arrangement")
 
     report = {
-        "stage": "18B",
-        "source_kind": "upstream_saved_demo_H5_not_photo_inference",
+        "stage": research_stage,
+        "source_kind": ("newly_optimized_H5_from_public_five_photos" if research_stage == "18C3C" else "upstream_saved_demo_H5_not_photo_inference"),
         "h5_file": h5_path.name,
         "h5_upper_shape": list(upper.shape),
         "h5_lower_shape": list(lower.shape),
@@ -114,7 +118,7 @@ def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path
         ax.set_xlabel("X")
         ax.set_ylabel("Y")
         ax.set_zlabel("Z")
-    fig.suptitle(f"Task 18B: {h5_path.name} (research geometry, not clinical validation)")
+    fig.suptitle(f"Task {research_stage}: {h5_path.name} (research geometry, not clinical validation)")
     fig.tight_layout()
     fig.savefig(preview_path, dpi=140)
     plt.close(fig)
@@ -134,8 +138,9 @@ def main():
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--preview", type=Path, required=True)
+    parser.add_argument("--research-stage", choices=("18B", "18C3C"), default="18B")
     args = parser.parse_args()
-    inspect_case(args.h5, args.glb, args.manifest, args.report, args.preview)
+    inspect_case(args.h5, args.glb, args.manifest, args.report, args.preview, research_stage=args.research_stage)
 
 
 if __name__ == "__main__":

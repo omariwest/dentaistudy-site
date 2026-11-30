@@ -1,7 +1,8 @@
 """Convert the upstream research reconstruction HDF5 into per-tooth GLB nodes.
 
-Stage 18A only: this reads *saved* research results, not five photographs.
-It does not run the segmentation model or parametric reconstruction optimizer.
+Reads H5 results made by the original research optimizer, either saved author
+samples (18B) or newly fitted research results (18C3C). This module does not
+run five-photo inference or the parametric optimization.
 
 Geometry reconstruction follows the documented Open3D Poisson approach in
 SJTUzhou/3D-Teeth-Reconstruction-from-Five-Intra-oral-Images (MIT License,
@@ -71,12 +72,14 @@ def poisson_tooth_mesh(points, max_faces: int):
     return mesh
 
 
-def export_saved_case(h5_path: Path, glb_path: Path, manifest_path: Path, max_faces: int):
+def export_saved_case(h5_path: Path, glb_path: Path, manifest_path: Path, max_faces: int, origin: str = "upstream_saved_demo"):
     import numpy as np
     import trimesh
 
     if max_faces < 250:
         raise ValueError("--max-faces must be at least 250")
+    if origin not in ("upstream_saved_demo", "new_five_photo_fit"):
+        raise ValueError("Explicit source origin must be upstream saved or newly fitted")
     if glb_path.suffix.lower() != ".glb" or manifest_path.suffix.lower() != ".json":
         raise ValueError("Expected .glb output and .json manifest")
     if glb_path.resolve() == manifest_path.resolve():
@@ -109,7 +112,8 @@ def export_saved_case(h5_path: Path, glb_path: Path, manifest_path: Path, max_fa
     # IMPORTANT: Upstream coordinates are uncalibrated here: no claim of mm precision.
     manifest = {
         "contract_version": 1,
-        "type": "research_demo_emopt_mesh",
+        "type": "research_photo_fitted_emopt_mesh" if origin == "new_five_photo_fit" else "research_demo_emopt_mesh",
+        "h5_source_kind": origin,
         "upstream": RESEARCH_SOURCE,
         "upstream_commit": UPSTREAM_COMMIT,
         "format": "glb",
@@ -137,10 +141,11 @@ def main():
     parser.add_argument("--glb", type=Path, required=True, help="Output research-only GLB file")
     parser.add_argument("--manifest", type=Path, required=True, help="Output research-only JSON manifest")
     parser.add_argument("--max-faces", type=int, default=10000, help="Maximum triangles per tooth")
+    parser.add_argument("--origin", choices=("upstream_saved_demo", "new_five_photo_fit"), default="upstream_saved_demo")
     args = parser.parse_args()
     if not args.h5.is_file():
         parser.error("The input HDF5 reconstruction result does not exist")
-    manifest = export_saved_case(args.h5, args.glb, args.manifest, args.max_faces)
+    manifest = export_saved_case(args.h5, args.glb, args.manifest, args.max_faces, origin=args.origin)
     print(f"Exported {len(manifest['teeth'])} separately named research teeth; clinical fit not established.")
 
 
