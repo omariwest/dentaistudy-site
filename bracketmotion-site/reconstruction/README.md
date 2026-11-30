@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: 18B/18C1/18C2/18C3A/B/C research execution PASS; 18C3D five-view GLB/photo reprojection completed, but PHOTO-FIDELITY GATE HELD due to visible buccal/posterior contour discrepancies.** Public same-case model only: neither clinical geometry nor patient matching, calibrated dimensions, occlusion or generalization are established. No UI, Vercel or production database changes.
+**Status: Research 18B–18C3C generated real public-five-photo tooth geometry; 18C3D–E measured visual fidelity and isolated the primary mismatch in the ORIGINAL optimizer contours, NOT GLB export.** Photo-fidelity gate remains HELD; original source direct P_pred right buccal F1(4px) ~0.181 vs public inferred edge. No patient reconstruction accuracy, clinical approval, live app or deployment.
 
 ## Source and permitted reuse
 
@@ -189,6 +189,23 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 - The output uses 2D **depth-sorted per-tooth convex hulls**, a simplified representation of 3D crown edges, and compares to photo-derived original model masks as well as author's own annotated edges. This is **not a true ray-traced 3D render, millimetre error, new-case clinical test, independent ground-truth surface reconstruction, or guarantee of occlusal correctness**. Both reference masks and model were derived from the same published case; training overlap is possible.
 - Research artifact `task18c3d-five-public-photo-projection-qa`, ID **15395550033**, retains H5, GLB, manifest, QA reports, **five public image overlays**, the five-view montage and the per-view JSON (three-day retention to **3 December 2026**). Public photographs and fitted results have not been committed to GitHub.
 - **Engineering judgment:** do not move directly to 18C4 (missing teeth/unseen patients), 18D (backend) or 18E (deployment). First determine if the visible contour error is an artifact of the simplified convex-hull drawing versus the **original optimizer's actual concave visible-tooth contour algorithm**. If source-model contour mismatch persists, only then refine original camera initialization/iteration on the same public benchmark. Preserve one optimized research engine, no invented CAD workflow.
+
+## Stage 18C3E — identify original-optimizer vs GLB-contour error (1 December 2026)
+
+**Diagnostic PASS; image fidelity still HOLD:** [Research run 46459017594](https://github.com/omariwest/dentaistudy-site/actions/runs/46459017594) used the unchanged original optimizer's `P_pred` arrays after photo fitting (not author-saved H5 results), compared their visible 2D points against original public model-inferred edges, and separately against the existing GLB hull silhouettes. [18B regression 46459017610](https://github.com/omariwest/dentaistudy-site/actions/runs/46459017610) PASS.
+
+| View | Original source F1 (4 px) vs inferred | GLB F1 (4 px) vs inferred | Original source vs GLB F1 (4 px) |
+|---|---:|---:|---:|
+| Upper occlusal | 0.4176 | 0.4330 | 0.9898 |
+| Lower occlusal | 0.5039 | 0.5622 | 0.9880 |
+| Left buccal | 0.2499 | 0.2680 | 0.9738 |
+| Right buccal | 0.1811 | 0.1940 | 0.9708 |
+| Frontal | 0.3159 | 0.3550 | 0.9998 |
+
+- Original `P_pred` is a **sparse** original visible-contour point set (1,004–1,362 points/view) and GLB is a **dense** convex-hull raster. F1 and recall are sample-density dependent, not a rigorous claim of identical contours. Their symmetric mean mismatch remains only **~0.8–1.3 resized-image pixels**, so the GLB export is not causing the large 11–15px buccal source-to-inferred discrepancies.
+- The same published five input photographs were used to optimize and evaluate. Original source mean-to-inferred contour distance in the **right buccal view is ~15.1px**, F1(4px) **0.1811**, so **the principal mismatch precedes the GLB exporter**. Root cause may include short/locally suboptimal camera/pose/shape fitting, edge segmentation or source model limitations. No unseen-patient/generalization claim.
+- Archive `task18c3e-upstream-contour-diagnosis`, artifact **15398505262**, expires **3 December 2026**, stores source visible contours, measured QA JSON and green-source-vs-cyan-edge overlays alongside red-GLB overlays.
+- **Next controlled experiment:** improve only the ORIGINAL staged optimizer's bounded iteration budget, then rerun the same five photos and compare all five original `P_pred` edges. If fidelity remains poor, investigate the upstream camera initialization/grid search and segmentation evidence. Do not add a replacement model, alter the GLB renderer, or advance 18C4/18D/18E.
 
 ## Stage gates (one small reviewed step at a time)
 
