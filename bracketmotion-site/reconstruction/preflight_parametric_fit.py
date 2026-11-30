@@ -373,7 +373,7 @@ def main():
     if stage3 is not None:
         report["stage"] = "18C3C_new_photo_derived_fdi_tooth_shape_and_h5"
         report["stage3_probe"] = stage3
-        report["3d_output"] = "newly_calculated_H5_only_GL B_export_separate".replace("GL B", "GLB")
+        report["3d_output"] = "newly_calculated_H5_GLB_export_separate"
         report["full_parametric_optimization"] = "bounded_initial_pass_not_full_convergence"
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")

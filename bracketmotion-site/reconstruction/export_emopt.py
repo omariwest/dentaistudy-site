@@ -88,10 +88,32 @@ def export_saved_case(h5_path: Path, glb_path: Path, manifest_path: Path, max_fa
         raise FileExistsError("Output already exists. Choose new file paths; source data is never overwritten")
 
     upper, lower = load_saved_reconstruction(h5_path)
+    # The upstream EM optimizer stores lower-arch tooth clouds in their
+    # local coordinates and the actual jaw relationship separately in H5.
+    # Apply that rigid pose to lower GLB nodes for NEW photo fits only.
+    lower_node_transform = np.eye(4)
+    if origin == "new_five_photo_fit":
+        import h5py
+        with h5py.File(h5_path, "r") as saved:
+            if "RELA_R" not in saved["EMOPT"] or "RELA_T" not in saved["EMOPT"]:
+                raise ValueError("New photo fit is missing the original interarch pose")
+            rotation_row = np.asarray(saved["EMOPT"]["RELA_R"], dtype=np.float64)
+            translation = np.asarray(saved["EMOPT"]["RELA_T"], dtype=np.float64)
+        if (
+            rotation_row.shape != (3, 3)
+            or translation.shape != (3,)
+            or not np.isfinite(rotation_row).all()
+            or not np.isfinite(translation).all()
+            or not np.allclose(rotation_row @ rotation_row.T, np.eye(3), atol=1e-4)
+            or not np.isclose(np.linalg.det(rotation_row), 1.0, atol=1e-4)
+        ):
+            raise ValueError("Invalid fitted lower-arch rigid pose")
+        lower_node_transform[:3, :3] = rotation_row.T
+        lower_node_transform[:3, 3] = translation
     scene = trimesh.Scene()
     summary = []
 
-    for fdi, cloud in zip(FDI_ORDER, list(upper) + list(lower)):
+    for tooth_index, (fdi, cloud) in enumerate(zip(FDI_ORDER, list(upper) + list(lower))):
         original = poisson_tooth_mesh(cloud, max_faces)
         vertices = np.asarray(original.vertices, dtype=np.float32)
         faces = np.asarray(original.triangles, dtype=np.int64)
@@ -103,7 +125,10 @@ def export_saved_case(h5_path: Path, glb_path: Path, manifest_path: Path, max_fa
         tooth = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
         tooth.visual.face_colors = [235, 230, 219, 255]
         # Keep all 28 FDI-labelled teeth as independent GLB nodes.
-        scene.add_geometry(tooth, node_name=name, geom_name=name)
+        scene.add_geometry(
+            tooth, node_name=name, geom_name=name,
+            transform=lower_node_transform if tooth_index >= len(UPPER_FDI) else np.eye(4),
+        )
         summary.append({"fdi": str(fdi), "node": name, "vertices": len(vertices), "faces": len(faces)})
 
     if len(scene.geometry) != 28 or len(summary) != 28:
@@ -117,7 +142,8 @@ def export_saved_case(h5_path: Path, glb_path: Path, manifest_path: Path, max_fa
         "upstream": RESEARCH_SOURCE,
         "upstream_commit": UPSTREAM_COMMIT,
         "format": "glb",
-        "coordinate_frame": "upstream_native_unaligned",
+        "coordinate_frame": "upper_row_with_fitted_lower_relative_pose" if origin == "new_five_photo_fit" else "upstream_native_unaligned",
+        "lower_relative_pose_applied": origin == "new_five_photo_fit",
         "units": "unverified",
         "patient_specific_clinical_accuracy": "not_assessed",
         "clinical_approval": False,

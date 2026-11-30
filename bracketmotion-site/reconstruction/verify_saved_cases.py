@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-from source_contract import FDI_ORDER, tooth_structure_id
+from source_contract import FDI_ORDER, LOWER_FDI, tooth_structure_id
 
 
 def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path: Path, preview_path: Path, research_stage: str = "18B"):
@@ -29,6 +29,7 @@ def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path
         raise ValueError("Unexpected research stage")
     expected_source = "new_five_photo_fit" if research_stage == "18C3C" else "upstream_saved_demo"
     assert manifest.get("h5_source_kind") == expected_source
+    assert manifest.get("lower_relative_pose_applied") == (research_stage == "18C3C")
     assert {tooth["node"] for tooth in manifest["teeth"]} == expected_nodes
 
     scene = trimesh.load(str(glb_path), force="scene", process=False)
@@ -37,6 +38,20 @@ def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path
         raise ValueError(f"GLB must have 28 independently named FDI nodes, got {len(nodes)}")
     if len(scene.geometry) != 28:
         raise ValueError(f"Expected 28 separate geometries, got {len(scene.geometry)}")
+    if research_stage == "18C3C":
+        import h5py
+        with h5py.File(h5_path, "r") as fitted:
+            rotation_row = np.asarray(fitted["EMOPT"]["RELA_R"])
+            translation = np.asarray(fitted["EMOPT"]["RELA_T"])
+        lower_pose = np.eye(4)
+        lower_pose[:3, :3] = rotation_row.T
+        lower_pose[:3, 3] = translation
+        for fdi in FDI_ORDER:
+            transform, _geometry = scene.graph[tooth_structure_id(fdi)]
+            expected = lower_pose if fdi in LOWER_FDI else np.eye(4)
+            if not np.allclose(transform, expected, atol=1e-5):
+                raise ValueError(f"FDI {fdi}: wrong fitted lower-arch pose in GLB")
+
 
     geom_records = []
     points_for_preview = []
@@ -85,6 +100,7 @@ def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path
         "independent_fdi_nodes": len(nodes),
         "triangles_total": sum(record["triangles"] for record in geom_records),
         "watertight_tooth_meshes": sum(record["watertight"] for record in geom_records),
+        "fitted_lower_relative_pose_verified": research_stage == "18C3C",
         "bbox_span_native_units": [round(float(v), 5) for v in np.ptp(all_points, axis=0)],
         "units": "unverified",
         "accuracy": "not_measured",
