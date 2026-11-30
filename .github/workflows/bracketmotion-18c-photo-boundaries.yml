@@ -1,0 +1,82 @@
+name: BracketMotion 18C1 public photo-boundary inference
+on:
+  push:
+    branches: [bracketmotion]
+    paths:
+      - .github/workflows/bracketmotion-18c-photo-boundaries.yml
+      - bracketmotion-site/reconstruction/evaluate_public_boundaries.py
+      - bracketmotion-site/reconstruction/test_boundary_evaluation.py
+      - bracketmotion-site/reconstruction/source_contract.py
+permissions:
+  contents: read
+jobs:
+  public-five-view-segmentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CUDA_VISIBLE_DEVICES: "-1"
+      TF_CPP_MIN_LOG_LEVEL: "2"
+      TF_NUM_INTEROP_THREADS: "2"
+      TF_NUM_INTRAOP_THREADS: "2"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Clone pinned public SJTU source (research-only, no patient assets)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --no-checkout --filter=blob:none \
+            https://github.com/SJTUzhou/3D-Teeth-Reconstruction-from-Five-Intra-oral-Images.git \
+            "$RUNNER_TEMP/sjtu-five-photo"
+          cd "$RUNNER_TEMP/sjtu-five-photo"
+          git checkout --detach 4754279119ae871579b31877b2b24a308c73fc6d
+          test "$(git rev-parse HEAD)" = "4754279119ae871579b31877b2b24a308c73fc6d"
+          test "$(wc -c < seg/weights/weights-teeth-boundary-model.h5)" -gt 10000000
+          test -f seg/valid/image/0-0.png
+          test -f seg/valid/label/1-4.png
+      - name: Install isolated CPU-only segmentation dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-cache-dir \
+            numpy==1.26.4 tensorflow-cpu==2.15.1 \
+            scipy==1.11.4 scikit-image==0.22.0 Pillow==10.4.0
+      - name: Unit test public boundary metrics and photo contract
+        shell: bash
+        run: |
+          python -m unittest discover -s bracketmotion-site/reconstruction \
+            -p "test_*.py" -v
+      - name: Run original pretrained U-Net on 2 x 5 research photographs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python bracketmotion-site/reconstruction/evaluate_public_boundaries.py \
+            --upstream "$RUNNER_TEMP/sjtu-five-photo" \
+            --out "$RUNNER_TEMP/research-boundaries"
+          python - "$RUNNER_TEMP/research-boundaries/segmentation-report.json" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          assert r["views"] == 10
+          assert {v["slot"] for v in r["results"]} == {
+            "upperOcclusal", "lowerOcclusal", "leftBuccal", "rightBuccal", "frontal"
+          }
+          assert len(list(set((v["case"], v["slot"]) for v in r["results"]))) == 10
+          assert all(v["predicted_edge_pixels"] > 0 for v in r["results"])
+          print("10 actual masks produced; clinical accuracy NOT established")
+          PY
+      - name: Archive research edge masks and numerical report only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task18c1-public-boundary-report
+          path: |
+            ${{ runner.temp }}/research-boundaries/edge-*.png
+            ${{ runner.temp }}/research-boundaries/segmentation-report.json
+          if-no-files-found: ignore
+          retention-days: 3
