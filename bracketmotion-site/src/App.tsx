@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { emptyPhotoMatch, normalizePhotoMatch, type PhotoMatchState } from "./photoMatch";
+import { emptyPhotoMatch, normalizePhotoMatch, permanentFdi, type PhotoMatchState } from "./photoMatch";
 import UiSelect from "./UiSelect";
 import NumberInput from "./NumberInput";
 import { cephAngles, cephLandmarks, type CephPoint, type CephQualityReview, type CephTrace } from "./cephGeometry";
@@ -3949,8 +3949,57 @@ function ResearchCorrectionReview() {
   }));
   const [review, setReview] = useState("Not reviewed");
   const [notes, setNotes] = useState("");
+  const [restoreError, setRestoreError] = useState("");
   const [startedAt, setStartedAt] = useState(0);
   useEffect(() => () => { if (modelUrl) URL.revokeObjectURL(modelUrl); }, [modelUrl]);
+
+  const restoreReview = async (file: File) => {
+    try {
+      const raw: unknown = JSON.parse(await file.text());
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        throw new Error("The selected file is not a correction review.");
+      }
+      const saved = raw as Record<string, unknown>;
+      if (!modelUrl || saved.research_only !== true || saved.public_case !== 1 ||
+        saved.model_file !== modelName || saved.clinical_validation !== "NOT_ESTABLISHED") {
+        throw new Error("Select the original case-1 GLB that matches this review.");
+      }
+      const corrections = saved.corrections_native_units_unverified;
+      if (!corrections || typeof corrections !== "object" || Array.isArray(corrections)) {
+        throw new Error("No valid tooth corrections were found.");
+      }
+      const offsets: PhotoMatchState["offsets"] = {};
+      for (const [fdi, value] of Object.entries(corrections as Record<string, unknown>)) {
+        if (!permanentFdi.includes(fdi) || !value || typeof value !== "object" ||
+          Array.isArray(value)) throw new Error("Unrecognized tooth correction.");
+        const entry = value as Record<string, unknown>;
+        const validTriplet = (items: unknown, limit: number): items is [number, number, number] =>
+          Array.isArray(items) && items.length === 3 &&
+          items.every((number) => typeof number === "number" &&
+            Number.isFinite(number) && Math.abs(number) <= limit);
+        if (!validTriplet(entry.position, 10) || !validTriplet(entry.rotation, 0.55)) {
+          throw new Error("A tooth correction has invalid native-unit values.");
+        }
+        offsets[fdi] = { position: [...entry.position], rotation: [...entry.rotation] };
+      }
+      if (saved.corrected_teeth !== Object.keys(offsets).length) {
+        throw new Error("The saved correction count does not match the tooth edits.");
+      }
+      setFit({ ...emptyPhotoMatch(), source: "five_intraoral_photos", offsets });
+      setReview(typeof saved.clinician_assessment === "string" &&
+        ["Not reviewed", "Usable after corrections", "Correction is too difficult",
+          "Incorrect anatomy or orientation"].includes(saved.clinician_assessment)
+        ? saved.clinician_assessment : "Not reviewed");
+      setNotes(typeof saved.notes === "string" ? saved.notes.slice(0, 1000) : "");
+      const previousSeconds = typeof saved.elapsed_seconds === "number" &&
+        Number.isFinite(saved.elapsed_seconds)
+        ? Math.max(0, Math.min(saved.elapsed_seconds, 86400)) : 0;
+      setStartedAt(performance.now() - previousSeconds * 1000);
+      setRestoreError("");
+    } catch (error) {
+      setRestoreError(error instanceof Error ? error.message : "Could not restore corrections.");
+    }
+  };
 
   const photos = useMemo(() => (
     ["upperOcclusal", "lowerOcclusal", "leftBuccal", "rightBuccal", "frontal"]
@@ -3997,12 +4046,23 @@ function ResearchCorrectionReview() {
               setFit({ ...emptyPhotoMatch(), source: "five_intraoral_photos" });
               setReview("Not reviewed");
               setNotes("");
+              setRestoreError("");
               setStartedAt(performance.now());
             }}
           />
         </label>
         {modelUrl && (
           <div>
+            <label>Restore saved correction review{" "}
+              <input type="file" accept=".json,application/json"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (file) void restoreReview(file);
+                  event.currentTarget.value = "";
+                }}
+              />
+            </label>
+            {restoreError && <p role="alert">{restoreError}</p>}
             <label>Clinician assessment{" "}
               <select value={review} onChange={(event) => setReview(event.target.value)}>
                 <option>Not reviewed</option>
