@@ -89,12 +89,12 @@ def main():
     ap.add_argument("--fitted-h5", type=Path, help="Newly computed research H5; only with stage-3 enabled")
     ap.add_argument("--original-contours-out", type=Path, help="Optional original optimizer P_pred coordinates (public case only)")
     args = ap.parse_args()
-    if args.stage0_maxiter not in (0, 2, 3, 4, 5):
-        ap.error("--stage0-maxiter must be 0 (original preflight), or 2-5")
-    if args.stage2_maxiter not in (0, 2, 3, 4, 5) or (args.stage2_maxiter and not args.stage0_maxiter):
-        ap.error("--stage2-maxiter requires stage-0 fitting and must be 2-5")
-    if args.stage3_maxiter not in (0, 3, 5, 8) or bool(args.stage3_maxiter) != bool(args.fitted_h5):
-        ap.error("--stage3-maxiter 3/5/8 requires --fitted-h5; neither is allowed alone")
+    if args.stage0_maxiter not in (0, 2, 3, 4, 5, 15):
+        ap.error("--stage0-maxiter must be 0, 2-5, or the bounded 15-iteration research probe")
+    if args.stage2_maxiter not in (0, 2, 3, 4, 5, 20) or (args.stage2_maxiter and not args.stage0_maxiter):
+        ap.error("--stage2-maxiter requires stage-0 fitting and must be 2-5 or 20 research iterations")
+    if args.stage3_maxiter not in (0, 3, 5, 8, 20) or bool(args.stage3_maxiter) != bool(args.fitted_h5):
+        ap.error("--stage3-maxiter 3/5/8/20 requires --fitted-h5; neither is allowed alone")
     if args.stage3_maxiter and not args.stage2_maxiter:
         ap.error("--stage3-maxiter requires stage-2 tooth-pose optimization")
     if args.original_contours_out and not args.stage3_maxiter:
