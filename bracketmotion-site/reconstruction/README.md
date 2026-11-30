@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: v110 tested one original-author lower-jaw initial depth candidate z=3; it worsened 4/5 original five-photo contour F1 scores. The preferred v108 source z=0/three-camera-pass reconstruction remains selected; workflow restored and regression verification pending. PHOTO-FIDELITY remains ON HOLD.** Avoid endless tuning and model splicing; no patient data, live app or deployment changes.
+**Status: v110 rejected original-author z=3 initial jaw-depth candidate (4/5 source-photo F1 scores worsened). Workflow restored to z=0/three camera passes; rollback CI 46469798724 passed 28-tooth geometry QA, but fitted H5 and five contour scores were not byte-identical to v108. Preserve the original verified v108 H5 as preferred and stop further parameter tuning. PHOTO-FIDELITY remains ON HOLD.** No patient data, live app or deployment changes.
 
 ## Source and permitted reuse
 
@@ -290,6 +290,7 @@ Short-lived original public artifacts (newly calculated H5 and GLB, five source 
 - The original author's full three-part camera/relative-jaw *grid search* is **not** implemented, and z=6 has **not** been tested. We are not trying to achieve perfect photo contours by endlessly tuning research hyperparameters.
 - The preferred CI workflow is restored to default `z=0` and three camera E/M passes; `--initial-relative-z` remains an optional reproducibility flag. Do not combine view-specific parts from competing three-dimensional fits.
 - Research artifact `bracketmotion-18c3j-original-jaw-depth-3-probe`, ID **15402657762**, includes new H5/GLB, original source contour points, all five overlays, fitted camera and mesh QA reports. Temporary retention. No real patient data or application changes.
+- **Rollback execution audited:** [GitHub run 46469798724](https://github.com/omariwest/dentaistudy-site/actions/runs/46469798724) PASS with z=0, three original camera passes, 28/28 watertight teeth and saved lower relative-pose integrity. But output H5 SHA256 `692c8e6b0dd0a18fff72bd561f51f290af5dab7c1d0f7cd151947905f1f48fcb` differs from selected v108 `688178776c6e17ed7cfdf14e2316efcfe12a62b364661aec96ccdd3f8c04931e`. Its source P_pred F1(4px) **0.56265 / 0.71181 / 0.38495 / 0.29755 / 0.47972** also differs from v108 **0.58521 / 0.70440 / 0.38937 / 0.29022 / 0.42404**. This is a research numerical reproducibility limitation with unconfirmed cause. Retain the **saved v108 artifact**, not the new output, as the selected reference and avoid claiming bit-exact determinism.
 - **Next product judgment:** define a pragmatic *approximate visualization* acceptance standard and test independent public examples before planning broader application integration. Current cases and overlays do **not** establish patient-matched clinical surface accuracy or occlusal relations.
 
 ## Stage gates (one small reviewed step at a time)
