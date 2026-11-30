@@ -1,4 +1,4 @@
-name: BracketMotion 18C3D five-photo visual projection QA
+name: BracketMotion 18C3E source contour vs GLB fidelity diagnosis
 on:
   push:
     branches: [bracketmotion]
@@ -69,7 +69,8 @@ jobs:
             --stage0-maxiter 3 \
             --stage2-maxiter 5 \
             --stage3-maxiter 5 \
-            --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5"
+            --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
+            --original-contours-out "$RUNNER_TEMP/UPSTREAM-original-P-pred-case0.npz"
       - name: Export newly fitted FDI teeth to individual GLB nodes and verify geometry
         shell: bash
         run: |
@@ -91,12 +92,13 @@ jobs:
             --photo-masks "$RUNNER_TEMP/public-boundaries" \
             --public-case 0 \
             --projection-report "$RUNNER_TEMP/five-photo-reprojection-report.json" \
-            --photo-overlays "$RUNNER_TEMP/five-photo-overlays"
+            --photo-overlays "$RUNNER_TEMP/five-photo-overlays" \
+            --original-contours "$RUNNER_TEMP/UPSTREAM-original-P-pred-case0.npz"
       - name: Archive public-case fitting and five-photo overlay evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: task18c3d-five-public-photo-projection-qa
+          name: task18c3e-upstream-contour-diagnosis
           path: |
             ${{ runner.temp }}/parametric-stage3.json
             ${{ runner.temp }}/NEW-photo-fit-case0.h5
@@ -105,6 +107,7 @@ jobs:
             ${{ runner.temp }}/photo-fit-mesh-qa.json
             ${{ runner.temp }}/photo-fit-mesh-native-views.png
             ${{ runner.temp }}/five-photo-reprojection-report.json
+            ${{ runner.temp }}/UPSTREAM-original-P-pred-case0.npz
             ${{ runner.temp }}/five-photo-overlays/*.png
           if-no-files-found: ignore
           retention-days: 3

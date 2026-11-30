@@ -87,6 +87,7 @@ def main():
     ap.add_argument("--stage2-maxiter", type=int, default=0, help="Bounded stage-1/2 tooth pose M-steps; 0 keeps 18C3A behavior")
     ap.add_argument("--stage3-maxiter", type=int, default=0, help="Bounded original tooth shape M-step; requires stage-2")
     ap.add_argument("--fitted-h5", type=Path, help="Newly computed research H5; only with stage-3 enabled")
+    ap.add_argument("--original-contours-out", type=Path, help="Optional original optimizer P_pred coordinates (public case only)")
     args = ap.parse_args()
     if args.stage0_maxiter not in (0, 2, 3, 4, 5):
         ap.error("--stage0-maxiter must be 0 (original preflight), or 2-5")
@@ -96,6 +97,8 @@ def main():
         ap.error("--stage3-maxiter 3/5/8 requires --fitted-h5; neither is allowed alone")
     if args.stage3_maxiter and not args.stage2_maxiter:
         ap.error("--stage3-maxiter requires stage-2 tooth-pose optimization")
+    if args.original_contours_out and not args.stage3_maxiter:
+        ap.error("--original-contours-out requires a newly fitted stage-3 model")
 
     upstream = args.upstream.resolve()
     if not (upstream / "emopt5views.py").is_file():
@@ -328,6 +331,22 @@ def main():
             raise ValueError("Generated H5 tooth positions differ from optimizer output")
         if not np.allclose(saved_features, coef, atol=1e-8, rtol=1e-8):
             raise ValueError("Generated H5 shape coefficients differ from fitted parameters")
+        if args.original_contours_out:
+            # The upstream optimizer already computed these *visible* contour
+            # pixel coordinates during its final Stage 3 expectation step.
+            # Preserve them exactly, with no ConvexHull/GLB rasterization.
+            original_points = {}
+            for view_index, contour in enumerate(em.P_pred):
+                points = np.asarray(contour, dtype=float)
+                if points.ndim != 2 or points.shape[1] != 2 or len(points) < 50:
+                    raise ValueError(f"Original visible contour missing for view {view_index}")
+                if not np.isfinite(points).all():
+                    raise ValueError(f"Nonfinite original contour in view {view_index}")
+                original_points[f"view_{view_index}"] = points
+            if len(original_points) != 5 or args.original_contours_out.exists():
+                raise ValueError("Missing source view or existing contour output")
+            args.original_contours_out.parent.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(args.original_contours_out, **original_points)
         stage3 = {
             "bounded_maxiter": args.stage3_maxiter,
             "m_loss": shape_m_loss,
@@ -346,6 +365,7 @@ def main():
             "geometry_units": "unknown_upstream_native",
             "independent_clinical_accuracy": "not_assessed",
             "convergence": "not_established_bounded_m_step",
+            "original_visible_contours": "saved_five_views" if args.original_contours_out else "not_requested",
         }
 
     report = {

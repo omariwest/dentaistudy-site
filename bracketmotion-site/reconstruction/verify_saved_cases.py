@@ -193,7 +193,7 @@ def projection_from_saved_camera(vertices, rotvec, translation, focal, dpix, u0,
     return xy, float(camera[:, 2].mean())
 
 
-def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir, case, report_path, overlays_dir):
+def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir, case, report_path, overlays_dir, original_contours=None):
     """Research-only GLB-to-photo boundary comparison, NOT a patient validation study."""
     import importlib.util
     import os
@@ -256,12 +256,27 @@ def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir,
             scene.geometry[geometry_name].vertices, transform,
         )
 
+    # Optional direct upstream EMOpt P_pred: source-model contours, NOT
+    # a second renderer or a reconstruction from the saved demo H5.
+    direct_source = None
+    if original_contours is not None:
+        if not original_contours.is_file():
+            raise FileNotFoundError("Original optimizer contour evidence is missing")
+        with np.load(original_contours, allow_pickle=False) as supplied:
+            expected_keys = {f"view_{v}" for v in range(5)}
+            if set(supplied.files) != expected_keys:
+                raise ValueError("Original source-contour archive must contain five views")
+            direct_source = {key: np.asarray(supplied[key], dtype=float) for key in expected_keys}
+        for key, value in direct_source.items():
+            if value.ndim != 2 or value.shape[1] != 2 or len(value) < 50 or not np.isfinite(value).all():
+                raise ValueError(f"Invalid original P_pred coordinates for {key}")
     overlays_dir.mkdir(parents=True, exist_ok=True)
     report_path.parent.mkdir(parents=True, exist_ok=True)
     if any(overlays_dir.iterdir()) or report_path.exists():
         raise FileExistsError("Projection output already exists; do not overwrite QA evidence")
     views = []
     contact_sheet = Image.new("RGB", (3 * 520, 2 * 450), "#e7e8ea")
+    original_contact_sheet = Image.new("RGB", (3 * 520, 2 * 450), "#e7e8ea") if direct_source else None
     for slot, view in UPSTREAM_PHOTO_SLOTS:
         observed_path = masks_dir / f"edge-{case}-{view}.png"
         photo_path = upstream / "seg" / "valid" / "image" / f"{case}-{view}.png"
@@ -317,6 +332,23 @@ def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir,
             raise ValueError(f"{slot}: fitted GLB silhouette is empty")
 
         scores = projected_boundary_metrics(model_edge, observed)
+        source_scores = None
+        source_to_glb = None
+        original_contour_mask = None
+        if direct_source is not None:
+            contour_points = np.rint(direct_source[f"view_{view}"]).astype(np.int32)
+            in_frame = (
+                (contour_points[:, 0] >= 0) & (contour_points[:, 0] < width)
+                & (contour_points[:, 1] >= 0) & (contour_points[:, 1] < height)
+            )
+            original_contour_mask = np.zeros((height, width), dtype=bool)
+            original_contour_mask[
+                contour_points[in_frame, 1], contour_points[in_frame, 0],
+            ] = True
+            if int(original_contour_mask.sum()) < 50:
+                raise ValueError(f"Not enough original visible contour pixels for {slot}")
+            source_scores = projected_boundary_metrics(original_contour_mask, observed)
+            source_to_glb = projected_boundary_metrics(original_contour_mask, model_edge)
         with Image.open(annotated_path) as author_label:
             author_edges = np.asarray(
                 author_label.convert("L").resize((width, height), Image.Resampling.NEAREST),
@@ -339,6 +371,31 @@ def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir,
         draw = ImageDraw.Draw(band)
         draw.text((10, 10), f"{slot}  F1(4px)={scores['f1_tolerance_4px']:.3f}  mean distance={scores['symmetric_mean_distance_px']:.1f}px", fill="#171717")
         band.save(overlays_dir / f"view-{view}-{slot}.png")
+        if original_contour_mask is not None:
+            # Separate overlay avoids conflating source P_pred and GLB convex
+            # hulls with two different definitions of a tooth boundary.
+            source_overlay = pixels.astype(np.float32)
+            source_overlay[observed] = (
+                0.3 * source_overlay[observed] + 0.7 * np.array([0, 216, 245])
+            )
+            source_overlay[original_contour_mask] = np.array([54, 245, 65])
+            source_band = Image.new("RGB", (width, height + 38), "#fafafa")
+            source_band.paste(
+                Image.fromarray(np.clip(source_overlay, 0, 255).astype(np.uint8), "RGB"),
+                (0, 38),
+            )
+            ImageDraw.Draw(source_band).text(
+                (10, 10),
+                f"{slot}  ORIGINAL P_pred (green) vs inferred edges (cyan)  "
+                f"F1(4px)={source_scores['f1_tolerance_4px']:.3f}",
+                fill="#171717",
+            )
+            source_band.save(overlays_dir / f"source-view-{view}-{slot}.png")
+            source_contact = source_band.copy()
+            source_contact.thumbnail((510, 430), Image.Resampling.LANCZOS)
+            original_contact_sheet.paste(
+                source_contact, ((view % 3) * 520 + 5, (view // 3) * 450 + 5),
+            )
         contact_image = band.copy()
         contact_image.thumbnail((510, 430), Image.Resampling.LANCZOS)
         contact_sheet.paste(contact_image, ((view % 3) * 520 + 5, (view // 3) * 450 + 5))
@@ -353,6 +410,9 @@ def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir,
             "model_edge_bbox_xyxy": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())],
             "fraction_mesh_vertices_in_photo_frame": round(in_frame_projected / total_projected, 5),
             "against_photo_inferred_edges": scores,
+            "original_source_contour_vs_inferred": source_scores,
+            "original_source_contour_vs_GLB_convex_hull": source_to_glb,
+            "direct_original_contour_points": int(len(direct_source[f"view_{view}"])) if direct_source else None,
             "against_original_author_annotations": {
                 "f1_tolerance_4px": author_scores["f1_tolerance_4px"],
                 "symmetric_mean_distance_px": author_scores["symmetric_mean_distance_px"],
@@ -361,12 +421,16 @@ def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir,
         })
     montage = overlays_dir / "five-view-projection-montage.png"
     contact_sheet.save(montage)
+    if original_contact_sheet is not None:
+        original_contact_sheet.save(overlays_dir / "five-source-contour-montage.png")
     summary = {
         "stage": "18C3D",
         "case": case,
         "input": "newly photo-fitted research GLB + matching H5 saved cameras + five original public photographs",
         "projection": "independent H5 camera matrix reprojection of exported GLB vertices",
         "rasterization_limit": "depth-sorted per-tooth convex hull boundaries; approximate silhouette, not ray-traced tooth-surface occlusion",
+        "original_optimizer_contours": "P_pred direct final Stage-3 visible contour coordinates" if direct_source else "not_provided",
+        "comparison_warning": "Source P_pred is a sparse point set, while the GLB boundary is a dense raster; F1/recall can depend on sampling density. Compare model-to-reference precision and distances alongside symmetric scores." if direct_source else None,
         "loss_metric": "4px/8px tolerance F1 and symmetric distance in resized-image pixels",
         "independence_limit": "same five published case photos used to optimize the geometry; inferred edge network and author annotations may overlap model training",
         "clinical_accuracy": "NOT_ESTABLISHED",
@@ -375,6 +439,9 @@ def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir,
         "median_f1_4px_against_inferred_edges": round(float(np.median([
             view["against_photo_inferred_edges"]["f1_tolerance_4px"] for view in views
         ])), 5),
+        "median_original_source_f1_4px_against_inferred": round(float(np.median([
+            view["original_source_contour_vs_inferred"]["f1_tolerance_4px"] for view in views
+        ])), 5) if direct_source else None,
         "views": views,
     }
     report_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -398,18 +465,22 @@ def main():
     parser.add_argument("--photo-masks", type=Path)
     parser.add_argument("--projection-report", type=Path)
     parser.add_argument("--photo-overlays", type=Path)
+    parser.add_argument("--original-contours", type=Path)
     parser.add_argument("--public-case", type=int, choices=(0, 1), default=0)
     args = parser.parse_args()
     inspect_case(args.h5, args.glb, args.manifest, args.report, args.preview, research_stage=args.research_stage)
     photo_arguments = (
         args.photo_upstream, args.photo_masks, args.projection_report, args.photo_overlays,
     )
+    if args.original_contours is not None and not all(value is not None for value in photo_arguments):
+        parser.error("--original-contours requires all five-photo comparison arguments")
     if any(value is not None for value in photo_arguments):
         if args.research_stage != "18C3C" or any(value is None for value in photo_arguments):
             parser.error("Five-view photo comparison requires 18C3C research geometry and all four photo paths")
         compare_fitted_to_five_public_photos(
             args.h5, args.glb, args.photo_upstream, args.photo_masks,
             args.public_case, args.projection_report, args.photo_overlays,
+            original_contours=args.original_contours,
         )
 
 
