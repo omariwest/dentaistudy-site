@@ -147,6 +147,245 @@ def inspect_case(h5_path: Path, glb_path: Path, manifest_path: Path, report_path
     return report
 
 
+
+def projected_boundary_metrics(model_edge, reference_edge):
+    """2D boundary agreement in PIXELS, not crown geometry or clinical accuracy."""
+    import numpy as np
+    from scipy.ndimage import distance_transform_edt
+
+    model = np.asarray(model_edge, dtype=bool)
+    reference = np.asarray(reference_edge, dtype=bool)
+    if model.ndim != 2 or model.shape != reference.shape or not model.any() or not reference.any():
+        raise ValueError("Projection and reference must be nonempty matched 2D edge masks")
+    to_reference = distance_transform_edt(~reference)[model]
+    to_model = distance_transform_edt(~model)[reference]
+    scores = {
+        "model_edge_pixels": int(model.sum()),
+        "reference_edge_pixels": int(reference.sum()),
+        "symmetric_mean_distance_px": round(float((to_reference.mean() + to_model.mean()) / 2), 3),
+        "symmetric_p95_distance_px": round(float(max(np.percentile(to_reference, 95), np.percentile(to_model, 95))), 3),
+    }
+    for radius in (4, 8):
+        precision = float(np.mean(to_reference <= radius))
+        recall = float(np.mean(to_model <= radius))
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        scores[f"f1_tolerance_{radius}px"] = round(f1, 5)
+        scores[f"precision_tolerance_{radius}px"] = round(precision, 5)
+        scores[f"recall_tolerance_{radius}px"] = round(recall, 5)
+    return scores
+
+
+def projection_from_saved_camera(vertices, rotvec, translation, focal, dpix, u0, v0):
+    """Independent projection using upstream H5 camera conventions (row-vector rotations)."""
+    import numpy as np
+    from scipy.spatial.transform import Rotation
+
+    points = np.asarray(vertices, dtype=np.float64)
+    camera = points @ Rotation.from_rotvec(rotvec).as_matrix().T + translation
+    if camera.ndim != 2 or camera.shape[1] != 3 or not np.isfinite(camera).all():
+        raise ValueError("Invalid 3D tooth points/camera transform")
+    if np.min(camera[:, 2]) <= 1e-5 or not np.isfinite([focal, dpix, u0, v0]).all() or dpix <= 0:
+        raise ValueError("Non-positive camera depth or invalid fitted camera parameters")
+    xy = camera[:, :2] * (float(focal) / float(dpix)) / camera[:, [2]]
+    xy += np.array([u0, v0])
+    if not np.isfinite(xy).all():
+        raise ValueError("Invalid camera reprojection")
+    return xy, float(camera[:, 2].mean())
+
+
+def compare_fitted_to_five_public_photos(h5_path, glb_path, upstream, masks_dir, case, report_path, overlays_dir):
+    """Research-only GLB-to-photo boundary comparison, NOT a patient validation study."""
+    import importlib.util
+    import os
+    import numpy as np
+    import h5py
+    import trimesh
+    from scipy.spatial import ConvexHull
+    from PIL import Image, ImageDraw
+    from source_contract import FDI_ORDER, LOWER_FDI, UPSTREAM_PHOTO_SLOTS, tooth_structure_id
+
+    upstream = upstream.resolve()
+    masks_dir = masks_dir.resolve()
+    if case not in (0, 1) or not (upstream / "const.py").is_file():
+        raise ValueError("Use the original pinned public research source and demo case")
+    spec = importlib.util.spec_from_file_location("bracketmotion_pinned_const", upstream / "const.py")
+    if spec is None or spec.loader is None:
+        raise ValueError("Cannot load original five-view visibility contract")
+    source_module = importlib.util.module_from_spec(spec)
+    old_directory = os.getcwd()
+    try:
+        os.chdir(upstream)
+        spec.loader.exec_module(source_module)
+    finally:
+        os.chdir(old_directory)
+    if tuple(source_module.UPPER_INDICES + source_module.LOWER_INDICES) != FDI_ORDER:
+        raise ValueError("Original research tooth order changed")
+    if len(source_module.VISIBLE_MASKS) != 5 or not all(len(m) == 28 for m in source_module.VISIBLE_MASKS):
+        raise ValueError("Original research view-mask contract changed")
+
+    scene = trimesh.load(str(glb_path), force="scene", process=False)
+    if len(scene.graph.nodes_geometry) != 28:
+        raise ValueError("Expected 28 individual FDI GLB nodes")
+    with h5py.File(h5_path, "r") as handle:
+        g = handle["EMOPT"]
+        cameras = {key: np.asarray(g[key][:], dtype=float) for key in (
+            "EX_RXYZ", "EX_TXYZ", "FOCLTH", "DPIX", "U0", "V0", "RELA_R", "RELA_T",
+        )}
+        if np.asarray(g["MASK"][:]).shape != (28,) or not np.all(g["MASK"][:] == 1):
+            raise ValueError("Only the original public all-28-teeth case is supported")
+    for key in ("EX_RXYZ", "EX_TXYZ"):
+        if cameras[key].shape != (5, 3):
+            raise ValueError(f"Invalid fitted H5 camera vector {key}")
+    if cameras["RELA_R"].shape != (3, 3) or cameras["RELA_T"].shape != (3,):
+        raise ValueError("Missing original fitted lower relative jaw pose")
+    if not all(np.isfinite(value).all() for value in cameras.values()):
+        raise ValueError("Fitted H5 contains nonfinite camera/interarch values")
+
+    # The GLB already stores lower teeth in upper-arch world coordinates.
+    # The original LOWER occlusal camera is local to lower teeth; undo that
+    # specific jaw transformation ONLY for the lower occlusal projection.
+    lower_transform = np.eye(4)
+    lower_transform[:3, :3] = cameras["RELA_R"].T
+    lower_transform[:3, 3] = cameras["RELA_T"]
+    inverse_lower_transform = np.linalg.inv(lower_transform)
+    mesh_vertices = {}
+    for fdi in FDI_ORDER:
+        node = tooth_structure_id(fdi)
+        transform, geometry_name = scene.graph[node]
+        mesh_vertices[fdi] = trimesh.transform_points(
+            scene.geometry[geometry_name].vertices, transform,
+        )
+
+    overlays_dir.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    if any(overlays_dir.iterdir()) or report_path.exists():
+        raise FileExistsError("Projection output already exists; do not overwrite QA evidence")
+    views = []
+    contact_sheet = Image.new("RGB", (3 * 520, 2 * 450), "#e7e8ea")
+    for slot, view in UPSTREAM_PHOTO_SLOTS:
+        observed_path = masks_dir / f"edge-{case}-{view}.png"
+        photo_path = upstream / "seg" / "valid" / "image" / f"{case}-{view}.png"
+        annotated_path = upstream / "seg" / "valid" / "label" / f"{case}-{view}.png"
+        if not all(p.is_file() for p in (observed_path, photo_path, annotated_path)):
+            raise FileNotFoundError(f"Missing actual public photo, predicted edge or annotation: {slot}")
+        with Image.open(observed_path) as observed_image:
+            if observed_image.mode != "L":
+                raise ValueError(f"Inferred public edge not single-channel for {slot}")
+            observed = np.asarray(observed_image, dtype=np.uint8) > 0
+        height, width = observed.shape
+        if width != 800 or height < 300:
+            raise ValueError(f"Unexpected original inferred-mask resolution for {slot}")
+        selected = [idx for idx, visible in enumerate(source_module.VISIBLE_MASKS[view]) if visible]
+        visible_tooth_shapes = []
+        total_projected = 0
+        in_frame_projected = 0
+        for idx in selected:
+            fdi = FDI_ORDER[idx]
+            points = mesh_vertices[fdi]
+            if view == 1 and fdi in LOWER_FDI:
+                points = trimesh.transform_points(points, inverse_lower_transform)
+            image_uv, mean_depth = projection_from_saved_camera(
+                points, cameras["EX_RXYZ"][view], cameras["EX_TXYZ"][view],
+                cameras["FOCLTH"][view], cameras["DPIX"][view],
+                cameras["U0"][view], cameras["V0"][view],
+            )
+            total_projected += len(image_uv)
+            in_frame_projected += int(np.count_nonzero(
+                (image_uv[:, 0] >= 0) & (image_uv[:, 0] < width)
+                & (image_uv[:, 1] >= 0) & (image_uv[:, 1] < height)
+            ))
+            # Rasterized per-tooth convex hulls are an approximate visible
+            # silhouette, NOT a depth-correct ray-traced 3D image.
+            if len(image_uv) < 4:
+                raise ValueError(f"FDI {fdi}: too few vertices for silhouette")
+            hull = ConvexHull(image_uv).vertices
+            polygon = [tuple(map(float, vertex)) for vertex in image_uv[hull]]
+            visible_tooth_shapes.append((mean_depth, idx + 1, polygon))
+        labels_image = Image.new("I", (width, height), 0)
+        drawer = ImageDraw.Draw(labels_image)
+        for _depth, label, polygon in sorted(visible_tooth_shapes, key=lambda item: -item[0]):
+            drawer.polygon(polygon, fill=label)
+        labels = np.asarray(labels_image, dtype=np.int32)
+        model_edge = np.zeros((height, width), dtype=bool)
+        vertical = labels[1:] != labels[:-1]
+        model_edge[1:] |= vertical & (labels[1:] > 0)
+        model_edge[:-1] |= vertical & (labels[:-1] > 0)
+        horizontal = labels[:, 1:] != labels[:, :-1]
+        model_edge[:, 1:] |= horizontal & (labels[:, 1:] > 0)
+        model_edge[:, :-1] |= horizontal & (labels[:, :-1] > 0)
+        if not model_edge.any():
+            raise ValueError(f"{slot}: fitted GLB silhouette is empty")
+
+        scores = projected_boundary_metrics(model_edge, observed)
+        with Image.open(annotated_path) as author_label:
+            author_edges = np.asarray(
+                author_label.convert("L").resize((width, height), Image.Resampling.NEAREST),
+                dtype=np.uint8,
+            ) > 127
+        author_scores = projected_boundary_metrics(model_edge, author_edges)
+        with Image.open(photo_path) as original:
+            if original.mode != "RGB":
+                original = original.convert("RGB")
+            original_dimensions = list(original.size)
+            resized_photo = original.resize((width, height), Image.Resampling.BILINEAR)
+        pixels = np.asarray(resized_photo, dtype=np.uint8).copy()
+        overlay = pixels.astype(np.float32)
+        overlay[observed] = 0.3 * overlay[observed] + 0.7 * np.array([0, 216, 245])
+        overlay[model_edge] = 0.3 * overlay[model_edge] + 0.7 * np.array([240, 60, 70])
+        overlay[model_edge & observed] = np.array([255, 220, 0])
+        output = Image.fromarray(np.clip(overlay, 0, 255).astype(np.uint8), "RGB")
+        band = Image.new("RGB", (width, height + 38), "#fafafa")
+        band.paste(output, (0, 38))
+        draw = ImageDraw.Draw(band)
+        draw.text((10, 10), f"{slot}  F1(4px)={scores['f1_tolerance_4px']:.3f}  mean distance={scores['symmetric_mean_distance_px']:.1f}px", fill="#171717")
+        band.save(overlays_dir / f"view-{view}-{slot}.png")
+        contact_image = band.copy()
+        contact_image.thumbnail((510, 430), Image.Resampling.LANCZOS)
+        contact_sheet.paste(contact_image, ((view % 3) * 520 + 5, (view // 3) * 450 + 5))
+
+        ys, xs = np.where(model_edge)
+        views.append({
+            "slot": slot,
+            "view_index": view,
+            "public_photo_original_dimensions": original_dimensions,
+            "resized_photo_and_edge_dimensions": [width, height],
+            "source_visible_fdi_teeth": [int(FDI_ORDER[i]) for i in selected],
+            "model_edge_bbox_xyxy": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())],
+            "fraction_mesh_vertices_in_photo_frame": round(in_frame_projected / total_projected, 5),
+            "against_photo_inferred_edges": scores,
+            "against_original_author_annotations": {
+                "f1_tolerance_4px": author_scores["f1_tolerance_4px"],
+                "symmetric_mean_distance_px": author_scores["symmetric_mean_distance_px"],
+            },
+            "overlay_file": f"view-{view}-{slot}.png",
+        })
+    montage = overlays_dir / "five-view-projection-montage.png"
+    contact_sheet.save(montage)
+    summary = {
+        "stage": "18C3D",
+        "case": case,
+        "input": "newly photo-fitted research GLB + matching H5 saved cameras + five original public photographs",
+        "projection": "independent H5 camera matrix reprojection of exported GLB vertices",
+        "rasterization_limit": "depth-sorted per-tooth convex hull boundaries; approximate silhouette, not ray-traced tooth-surface occlusion",
+        "loss_metric": "4px/8px tolerance F1 and symmetric distance in resized-image pixels",
+        "independence_limit": "same five published case photos used to optimize the geometry; inferred edge network and author annotations may overlap model training",
+        "clinical_accuracy": "NOT_ESTABLISHED",
+        "unseen_patient_generalization": "NOT_TESTED",
+        "human_appearance_review": "REQUIRED",
+        "median_f1_4px_against_inferred_edges": round(float(np.median([
+            view["against_photo_inferred_edges"]["f1_tolerance_4px"] for view in views
+        ])), 5),
+        "views": views,
+    }
+    report_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "stage": "18C3D",
+        "measured_views": len(views),
+        "median_f1_4px": summary["median_f1_4px_against_inferred_edges"],
+        "clinical_accuracy": "NOT_ESTABLISHED",
+    }))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--h5", type=Path, required=True)
@@ -155,8 +394,23 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--preview", type=Path, required=True)
     parser.add_argument("--research-stage", choices=("18B", "18C3C"), default="18B")
+    parser.add_argument("--photo-upstream", type=Path)
+    parser.add_argument("--photo-masks", type=Path)
+    parser.add_argument("--projection-report", type=Path)
+    parser.add_argument("--photo-overlays", type=Path)
+    parser.add_argument("--public-case", type=int, choices=(0, 1), default=0)
     args = parser.parse_args()
     inspect_case(args.h5, args.glb, args.manifest, args.report, args.preview, research_stage=args.research_stage)
+    photo_arguments = (
+        args.photo_upstream, args.photo_masks, args.projection_report, args.photo_overlays,
+    )
+    if any(value is not None for value in photo_arguments):
+        if args.research_stage != "18C3C" or any(value is None for value in photo_arguments):
+            parser.error("Five-view photo comparison requires 18C3C research geometry and all four photo paths")
+        compare_fitted_to_five_public_photos(
+            args.h5, args.glb, args.photo_upstream, args.photo_masks,
+            args.public_case, args.projection_report, args.photo_overlays,
+        )
 
 
 if __name__ == "__main__":

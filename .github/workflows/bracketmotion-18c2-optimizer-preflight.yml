@@ -1,4 +1,4 @@
-name: BracketMotion 18C3C original tooth-shape fit and new 28-FDI GLB
+name: BracketMotion 18C3D five-photo visual projection QA
 on:
   push:
     branches: [bracketmotion]
@@ -86,12 +86,17 @@ jobs:
             --manifest "$RUNNER_TEMP/NEW-photo-fit-case0-manifest.json" \
             --research-stage 18C3C \
             --report "$RUNNER_TEMP/photo-fit-mesh-qa.json" \
-            --preview "$RUNNER_TEMP/photo-fit-mesh-native-views.png"
-      - name: Archive short-lived public-case fitted-model and integrity evidence
+            --preview "$RUNNER_TEMP/photo-fit-mesh-native-views.png" \
+            --photo-upstream "$RUNNER_TEMP/sjtu-five-photo" \
+            --photo-masks "$RUNNER_TEMP/public-boundaries" \
+            --public-case 0 \
+            --projection-report "$RUNNER_TEMP/five-photo-reprojection-report.json" \
+            --photo-overlays "$RUNNER_TEMP/five-photo-overlays"
+      - name: Archive public-case fitting and five-photo overlay evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: task18c3c-new-public-photo-fitted-model
+          name: task18c3d-five-public-photo-projection-qa
           path: |
             ${{ runner.temp }}/parametric-stage3.json
             ${{ runner.temp }}/NEW-photo-fit-case0.h5
@@ -99,5 +104,7 @@ jobs:
             ${{ runner.temp }}/NEW-photo-fit-case0-manifest.json
             ${{ runner.temp }}/photo-fit-mesh-qa.json
             ${{ runner.temp }}/photo-fit-mesh-native-views.png
+            ${{ runner.temp }}/five-photo-reprojection-report.json
+            ${{ runner.temp }}/five-photo-overlays/*.png
           if-no-files-found: ignore
           retention-days: 3

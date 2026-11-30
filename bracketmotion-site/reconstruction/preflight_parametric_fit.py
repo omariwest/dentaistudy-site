@@ -381,7 +381,7 @@ def main():
         "initial_five_view_loss": total,
         "modeled_teeth": em.numTooth,
         "elapsed_seconds": report["elapsed_seconds"],
-        "FULL_3D_RECONSTRUCTION": "NOT_YET_RUN",
+        "FULL_3D_RECONSTRUCTION": "RESEARCH_H5_ONLY_NOT_CLINICALLY_VALIDATED" if stage3 is not None else "NOT_YET_RUN",
         "stage0_camera_optimization": "PASSED" if stage0 is not None else "NOT_RUN",
         "stage2_tooth_pose_optimization": "PASSED" if stage2 is not None else "NOT_RUN",
         "changed_fdi_teeth": stage2["stage2"]["changed_teeth"] if stage2 is not None else 0,

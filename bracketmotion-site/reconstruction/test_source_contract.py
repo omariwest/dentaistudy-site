@@ -53,6 +53,22 @@ class SourceContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             research_photo_order({**images, "leftBuccal": ""})
 
+    def test_reprojection_math_and_boundary_metric(self):
+        import numpy as np
+        from verify_saved_cases import projection_from_saved_camera, projected_boundary_metrics
+
+        xy, depth = projection_from_saved_camera(
+            np.array([[1.0, 2.0, 100.0], [0.0, 0.0, 100.0]]),
+            [0, 0, 0], [0, 0, 0], 100, 0.1, 400, 300,
+        )
+        self.assertTrue(np.allclose(xy, [[410, 320], [400, 300]]))
+        self.assertAlmostEqual(depth, 100)
+        edge = np.zeros((30, 30), dtype=bool)
+        edge[10:20, 15] = True
+        perfect = projected_boundary_metrics(edge, edge)
+        self.assertEqual(perfect["f1_tolerance_4px"], 1.0)
+        self.assertEqual(perfect["symmetric_mean_distance_px"], 0.0)
+
     def test_exporter_parses_without_third_party_dependencies(self):
         script = pathlib.Path(__file__).with_name("export_emopt.py")
         ast.parse(script.read_text(encoding="utf-8"))
