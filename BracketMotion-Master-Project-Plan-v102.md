@@ -1,9 +1,9 @@
 # BracketMotion — Master Project Plan v102
-> **Status:** Founder approved 18C3B. Bounded original FDI-specific tooth pose fitting implemented in isolated research CI; verification pending. 18C3A PASS remains the previous proven gate. No patient-derived geometry, frontend changes or Vercel deployment.
+> **Status:** **18C3B PASS** — original bounded FDI tooth translation, rotation and scale optimization verified in isolated GitHub Actions on original public five-photo case 0; all 28 teeth changed and five-view E objective decreased. **18C3C is next, only after founder acceptance.** No photo-fitted H5/GLB, clinical generalization, frontend or Vercel deployment.
 > **Branch:** `bracketmotion` in `omariwest/dentaistudy-site` only. Shared DentAIstudy `main` and auth settings untouched.
 > **Product identity:** [BracketMotion Product Identity](BracketMotion-Product-Identity.md).
 > **Previous master tracker:** [v101](BracketMotion-Master-Project-Plan-v101.md). All previous master versions retained.
-> **Current gate:** 18C3B real bounded original stage-1/2 FDI tooth pose optimization on original five-photo public demo. CI run pending; only advance to 18C3C after verified movement and founder approval. 18C3A baseline [PASS run 46444326046](https://github.com/omariwest/dentaistudy-site/actions/runs/46444326046).
+> **Current gate:** [18C3B GitHub Actions run 46446137142](https://github.com/omariwest/dentaistudy-site/actions/runs/46446137142) **completed SUCCESS** using source commit `1d70e5a61ff05f06073b98c0f79056e52d8c8aa7`. Exact 28-FDI report artifact `15392990099`; original 18C3A also PASS. Await founder approval to execute stage-3 shape fitting/export under 18C3C.
 
 
 ## Task 18C3 — four reviewable research gates (30 November 2026)
@@ -11,7 +11,7 @@
 **Founder direction:** execute sequentially and stop for review at each verified gate. The approved product is AI-assisted, five-photo-first conventional bracket visualization; it is **not** an STL/PLY/CAD product. The retired scan importer mentioned in historical trackers is not to be reintroduced. Do not modify the clinical frontend, server, Supabase, Vercel or DentAIstudy main during isolated research.
 
 1. **18C3A — Stage-0 compatibility** (PASS): run the original bounded M-step on public case 0 using actual 18C1 inferred edges; verify finite M/E losses and nonzero camera/relative-arch parameter change, with zero tooth-coordinate change. This proves optimizer execution, **not** tooth fitting.
-2. **18C3B — Tooth pose fitting:** founder approved; current, exercise bounded original stage-1/2 pose/scale steps, record genuine FDI-specific displacement, bounded numerical behavior and failure causes; no manufactured geometry or accuracy claims.
+2. **18C3B — Tooth pose fitting:** **PASS** — bounded original stage-1/2 pose/scale steps executed, record genuine FDI-specific displacement, bounded numerical behavior and failure causes; no manufactured geometry or accuracy claims.
 3. **18C3C — Tooth shape + actual export:** only after B passes, run original stage-3 deformation where compatible, save newly computed H5 and re-use the existing 28-individual-tooth GLB converter and integrity checks. Generated output remains research-only and uncalibrated.
 4. **18C3D — Visual/projection assessment:** compare newly derived 3D projections against all five public case photographs, log limitations, deformities and outcome; decide whether 18C4 generalization is justified. No patient imagery or clinically validated fit claim.
 
@@ -20,7 +20,7 @@
 - [x] Edited the existing `preflight_parametric_fit.py` (no duplicate optimizer): optional `--stage2-maxiter` preserves 18C2/18C3A defaults. Executes original stage-0 result, bounded stage-1 row scaling (reverted if five-view fit worsens), then the author's stage-2 translation, rotation and scale M-steps with E-step acceptance/reversion.
 - [x] Separate original FDI tooth poses from camera alignment: compare exactly 28 independent 1,500-point teeth immediately before and after stage-2; report per-FDI centroid changes, maximum point displacement, rotation and scale. Accept only finite coordinates, positive tooth scales, unchanged shape coefficients, genuine FDI displacement, and reduced E objective. All units labeled uncalibrated native research coordinates.
 - [x] Edited the **existing** isolated GitHub Actions workflow to run the five public case-0 inferred masks with a three-iteration stage-0 M-step and five-iteration upper bound for each stage-1/2 M-step. The job uses read-only permissions and temporary research artifacts, not live patient data, APIs or database changes.
-- [ ] **Research CI execution/quantitative result awaiting verification**; any optimizer error or unchanged tooth positions must be reported as such, not claimed as a patient-matched fit. No research H5/GLB generated until 18C3C.
+- [x] **Empirical 18C3B CI PASS (30 November 2026):** [run 46446137142](https://github.com/omariwest/dentaistudy-site/actions/runs/46446137142), exact public five-photo case 0, original 28 FDI tooth priors. After accepted stage-1 scale fit, stage-2 baseline E loss **281.2167680026659**; bounded 5-iteration translation M-step accepted at E loss **133.83398638357252**, rotation at **83.47187929994058**, scale at **72.8182343652081**. All **28/28** independent tooth coordinate sets changed, with all 28 rotation and scale parameters nonzero; maximum centroid displacement **1.157747** and maximum surface-point displacement **1.335106** in *unverified original coordinate units* (not mm). All five views and shape invariance checks passed; no shape deformation, exported geometry or unseen-case validation. Machine report `task18c3b-public-tooth-pose-report` artifact **15392990099** (short-retention research artifact). No claimed full convergence or patient-specific clinical accuracy.
 - [ ] Founder accepts verified 18C3B before 18C3C shape fitting and fresh geometry export.
 
 ## Task 18C3A — bounded original camera-optimization probe
@@ -844,4 +844,4 @@ Edit existing source blocks and remove the original obsolete rule instead of app
 
 ## v102 handoff
 
-18C3B original stage-1/2 tooth-pose experiment committed for isolated CI. Evaluate the exact GitHub run and per-FDI measured changes before calling this task complete. No app, Vercel, Supabase, DentAIstudy main, private patient records or retired scan workflow changed.
+**18C3B COMPLETE; founder acceptance pending.** GitHub Actions run 46446137142 PASS: original stage-2 tooth fitting changed all 28 FDI teeth with accepted translation, rotation and scale steps; research five-view E loss 281.216768 → 72.818234 in source optimizer units. Next v103 only on approval: 18C3C original stage-3 bounded shape deformation plus *newly computed* 28-tooth geometry export. No app, Vercel, Supabase, DentAIstudy main, private patient records or retired scan workflow changed.

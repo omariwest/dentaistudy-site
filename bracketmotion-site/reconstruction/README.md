@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: 18B saved-demo mesh export PASS; 18C1 original five-photo edge inference PASS on 2 public cases; 18C2 initial five-view expectation PASS; 18C3A original bounded stage-0 camera optimizer PASS.** The iterative tooth pose/shape optimization has NOT yet produced a new 3D patient-matched model. No UI changes, Vercel deployment, or production database changes are part of this stage.
+**Status: 18B original saved-result conversion PASS; 18C1 original photo-boundary inference PASS; 18C2 E-step initialization PASS; 18C3A stage-0 camera fit PASS; 18C3B bounded original per-tooth pose fit PASS on original public case 0.** Shape deformation, photo-derived H5/GLB export and clinical validation have NOT passed. No UI, Vercel or production database changes.
 
 ## Source and permitted reuse
 
@@ -147,8 +147,19 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 - Existing `preflight_parametric_fit.py` accepts optional `--stage0-maxiter 3`, invokes original `maximization_step_5Views(stage=0, step=-1)`, and recomputes the five-view expectation. SciPy's optimization is capped at three iterations, not claimed converged.
 - Initial expected objective in CI: **549.40819696368**, 28 loaded tooth priors. The bounded stage-0 optimizer returned finite numerical outputs and nonzero camera/relative-arch parameter changes. Explicit verification confirmed the **3D tooth coordinates were unchanged**, as they must be in this camera-only stage.
 - The report stores the post-optimization E loss, M loss and full parameter deltas: artifact `task18c3a-public-stage0-report`, ID `15391312020` (short retention through December 3). No numbers are assumed to represent clinical accuracy.
-- This is **not** patient-matched 3D reconstruction; there is no newly generated H5/GLB from photos yet. Next, 18C3B must actually update tooth poses, then 18C3C tooth shape and export, then 18C3D five-view projection/visual review, subject to founder approval after each gate.
+- This is **not** patient-matched 3D reconstruction; 18C3B subsequently confirmed tooth-pose changes, documented below. Shape fitting, geometry export and visual review still remain.
 - Public upstream photos only. Browser app, legacy scan-import retirement, DentAIstudy main, Supabase and Vercel unchanged.
+
+## Stage 18C3B — original bounded 28-tooth position, rotation and scale fitting (30 November 2026)
+
+**Research PASS:** [GitHub Actions run 46446137142](https://github.com/omariwest/dentaistudy-site/actions/runs/46446137142) executed with actual inferred boundaries from five published case-0 photos, original 28-tooth statistical priors and the unchanged original `EMOpt5Views` implementation. The previous 18C2 E-only and 18C3A stage-0 behaviors remain available as defaults in the same script.
+
+- Original stage 0 camera fitting: first E objective **549.408197**, after bounded stage 0 **410.968759**. Original stage 1 arch scaling proposal accepted at E objective **280.050452**. Converted stage-2 pre-pose objective **281.216768**.
+- Original bounded stage 2: tooth translation E objective **133.833986** → rotation **83.471879** → scale **72.818234**, all three accepted as improvements, with five SLSQP iterations maximum per M-step (not a convergence claim).
+- **28 of 28 separately labeled FDI teeth moved** in memory (1,500 surface points each). All 28 rotation and scale parameter arrays changed. Largest tooth centroid displacement **1.157747** and largest point displacement **1.335106** in **uncalibrated upstream coordinate units**, *not verified millimetres*.
+- Machine-readable 28-tooth diagnostics: `task18c3b-public-tooth-pose-report`, GitHub Actions artifact **15392990099**. Original shape coefficients remained zero and no Stage 3 deformation ran. No new H5, GLB or clinical model has yet been exported.
+- **Next after founder approval: 18C3C.** Run bounded original stage-3 tooth shape fitting, export *new* geometry computed from photographic boundaries and use the existing 28-FDI mesh integrity checks. Do not substitute authors' published saved H5 results.
+- This successful optimization fits the same original public photographs used as input, so it does **not** establish accuracy on unseen patients, real dimensions, missing teeth, occlusion, or clinical suitability. No patient materials or live BracketMotion frontend/backend were used.
 
 ## Stage gates (one small reviewed step at a time)
 
@@ -160,7 +171,8 @@ and EM optimization runtime. The general-patient inference gate remains closed.
    - **18C1 PASS:** reproduced the original pretrained segmentation model on both public five-photo research cases; tested all ten original photos, generated ten masks and bounded metric reports in isolated CI.
    - **18C2 PASS (initialization only):** the original EMOpt5Views class loaded all 28 actual tooth shape/pose priors, accepted inferred case-0 edges and computed a finite initial five-view loss.
    - **18C3A PASS:** real bounded stage-0 M-step on learned public-case edges; finite M/E outputs and camera parameters updated without tooth-geometry changes.
-   - **18C3B–D NEXT:** clinician-authorized bounded tooth pose/shape fitting, newly computed H5/GLB, then five-view projection QA; no invented patient match.
+   - **18C3B PASS:** original bounded stage-1/2 camera/arch-scale and 28-tooth pose fitting, reduced source objective and genuine per-tooth changes on the original case.
+   - **18C3C–D NEXT:** bounded tooth shape fitting and newly computed H5/GLB, then five-view projection QA; no invented clinical accuracy.
    - **18C4:** remove demo-only presence/reference assumptions, guard missing teeth, and benchmark on legally authorized unseen cases (never automatically commit patient data). Only then consider a secure clinician-facing backend.
 4. **18D — Controlled BracketMotion integration:** create authenticated,
    explicit-consent processing and ephemeral result handling; translate
