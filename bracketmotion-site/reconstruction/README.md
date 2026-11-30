@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: 18B saved-demo mesh export PASS; 18C1 actual pretrained five-photo boundary inference PASS on 2 public cases (10 photos).** The parametric EM optimizer has NOT yet processed those newly inferred masks into a 3D patient-matched model. No UI changes, Vercel deployment, or production database changes are part of this stage.
+**Status: 18B saved-demo mesh export PASS; 18C1 original pretrained five-photo edge inference PASS on 2 public cases (10 photos); 18C2 original optimizer 28-tooth prior loading and initial five-view expectation PASS on one case.** The iterative tooth pose/shape optimization has NOT yet produced a new 3D patient-matched model. No UI changes, Vercel deployment, or production database changes are part of this stage.
 
 ## Source and permitted reuse
 
@@ -128,6 +128,18 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 - No copy of image data, mask output, model weights or license-protected geometry is committed; all intermediate paths are GitHub runner temporary storage. GitHub retains brief report/mask artifacts separately for **3 days**. Software attribution remains in the research README and MIT license record.
 - **18C1 result: PASS** for boundary detection on both original public five-photo cases. **Next real gate: 18C2**, load parametric statistical shape priors and run at least an initial reproducible 5-view fitting/optimization on those inferred masks, then compare actual optimized geometry to upstream saved cases. Do not claim 3D reconstruction, calibrated dimensions or general patient support until that has passed. The upstream default demo has hardcoded all-teeth-present masking and uses legacy Ray/cycpd/NumPy/Open3D behavior; preserve deterministic tests and isolate any porting work.
 
+## Stage 18C2 — genuine original optimizer initialization on learned public-photo masks
+
+**18C2 isolated result: PASS for initial five-view optimizer E-step only, NOT full 3D reconstruction.**
+
+- [GitHub Actions run 46436353547](https://github.com/omariwest/dentaistudy-site/actions/runs/46436353547) completed successfully. The one-time research runner re-cloned original pinned source, ran the **actual original pretrained boundary network** on both public cases, then passed the inferred case-0 edge masks to the **original `EMOpt5Views`** class. No saved demo H5 was read as a shortcut.
+- Added `preflight_parametric_fit.py`, which loads the 28 original tooth means, eigenvalues, deformation bases, covariance matrices and tooth normals from the 2023 research archive, checks their real dimensions, constructs five-camera optimizer state, executes `em.expectation_step_5Views(-1)` and validates finite objective values.
+- **Actual result:** 28 tooth priors successfully initialized. All five learned edges accepted. Initial five-view objective **549.40819696368** (arbitrary original optimizer units, *not* a clinical similarity/accuracy score). Measured initialization and E-step compute time **4.939 seconds** inside the CI runner after the inference and dependency steps. No new H5 or GLB was produced.
+- Original scientific dependencies were demonstrably import-compatible in an isolated Python 3.11 environment with the working pinned set including Open3D 0.19.0, Ray 2.20.0, cycpd 0.28 and Shapely 2.0.7 alongside the 18C1 TensorFlow CPU 2.15.1 stack. Nothing was installed in BracketMotion Vite, Vercel or Supabase.
+- Added `.github/workflows/bracketmotion-18c2-optimizer-preflight.yml`, `contents: read` only, public source/images/SSM weights only, bounded initial E-step, no database writes. Result stored as short-retention research JSON artifact `task18c2-public-optimizer-preflight`, ID **15386889035**.
+- This proves the core numerical class can start from actual photo-derived boundaries on current infrastructure. **It does not show convergence, customized tooth shape, clinically meaningful positioning, verified 3D appearance, or any general-patient support.**
+- **Next gate 18C3:** run limited, observed stage 0–3 M-step optimization on inferred masks; export *newly calculated* tooth coordinates to H5, convert them to 28 named meshes via existing exporter, and compare overlay and source H5 only as research references. Stop and report concrete errors instead of substituting a saved H5. Handle per-tooth presence with clinical approval when generalizing beyond all-28-tooth demo cases.
+
 ## Stage gates (one small reviewed step at a time)
 
 1. **18A — Research artifact/geometry contract:** pinned source, FDI labels,
@@ -136,8 +148,9 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 2. **18B — Reproduce genuine upstream saved cases:** **Automated conversion PASSED for both original H5s**, each with 28 individually named, watertight GLB teeth; geometry-only image artifacts generated. Human visual orientation and likeness review remains open. **No photo-to-3D inference has run yet.**
 3. **18C — Five-photo engine, staged:**
    - **18C1 PASS:** reproduced the original pretrained segmentation model on both public five-photo research cases; tested all ten original photos, generated ten masks and bounded metric reports in isolated CI.
-   - **18C2 NEXT:** fit statistical tooth-shape priors using those inferred masks; exercise the original five-camera parametric optimizer and inspect the resulting new 3D geometry, not a saved H5.
-   - **18C3:** remove demo-only presence/reference assumptions, guard missing teeth, and benchmark on legally authorized unseen cases (never automatically commit patient data). Only then consider a real clinician-facing backend.
+   - **18C2 PASS (initialization only):** the original EMOpt5Views class loaded all 28 actual tooth shape/pose priors, accepted inferred case-0 edges and computed a finite initial five-view loss.
+   - **18C3 NEXT:** execute a bounded original parametric optimization pass and export a *new* fitted 28-tooth H5/GLB from the five public photographs; compare projected outlines and inspect per-tooth appearance.
+   - **18C4:** remove demo-only presence/reference assumptions, guard missing teeth, and benchmark on legally authorized unseen cases (never automatically commit patient data). Only then consider a secure clinician-facing backend.
 4. **18D — Controlled BracketMotion integration:** create authenticated,
    explicit-consent processing and ephemeral result handling; translate
    model coordinates and 28 FDI tooth nodes into the existing clinician
