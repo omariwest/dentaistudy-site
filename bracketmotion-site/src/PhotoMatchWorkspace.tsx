@@ -50,7 +50,13 @@ export default function PhotoMatchWorkspace({
   };
   const moveTooth = (fdi: string, transform: PhotoToothOffset) => {
     if (!fit || isStages || fit.absent.includes(fdi)) return;
-    updateFit({ ...fit, offsets: { ...fit.offsets, [fdi]: transform } });
+    const offsets = { ...fit.offsets };
+    if ([...transform.position, ...transform.rotation].every((value) => value === 0)) {
+      delete offsets[fdi];
+    } else {
+      offsets[fdi] = transform;
+    }
+    updateFit({ ...fit, offsets });
   };
   const toggleAbsence = () => {
     if (!fit || !selectedFdi || isStages) return;
