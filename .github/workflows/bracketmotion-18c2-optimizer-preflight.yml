@@ -1,4 +1,4 @@
-name: BracketMotion preferred 3-pass camera EM research QA
+name: BracketMotion v111 public case 1 usability assessment
 on:
   push:
     branches: [bracketmotion]
@@ -65,50 +65,50 @@ jobs:
             --upstream "$RUNNER_TEMP/sjtu-five-photo" \
             --masks "$RUNNER_TEMP/public-boundaries" \
             --out "$RUNNER_TEMP/parametric-stage3.json" \
-            --case 0 \
+            --case 1 \
             --stage0-maxiter 15 \
             --stage0-passes 3 \
             --stage2-maxiter 20 \
             --stage3-maxiter 20 \
-            --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
-            --original-contours-out "$RUNNER_TEMP/UPSTREAM-original-P-pred-case0.npz"
+            --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case1.h5" \
+            --original-contours-out "$RUNNER_TEMP/UPSTREAM-original-P-pred-case1.npz"
       - name: Export newly fitted FDI teeth to individual GLB nodes and verify geometry
         shell: bash
         run: |
           set -euo pipefail
           ROOT=bracketmotion-site/reconstruction
           python "$ROOT/export_emopt.py" \
-            --h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
-            --glb "$RUNNER_TEMP/NEW-photo-fit-case0.glb" \
-            --manifest "$RUNNER_TEMP/NEW-photo-fit-case0-manifest.json" \
+            --h5 "$RUNNER_TEMP/NEW-photo-fit-case1.h5" \
+            --glb "$RUNNER_TEMP/NEW-photo-fit-case1.glb" \
+            --manifest "$RUNNER_TEMP/NEW-photo-fit-case1-manifest.json" \
             --origin new_five_photo_fit --max-faces 6000
           python "$ROOT/verify_saved_cases.py" \
-            --h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
-            --glb "$RUNNER_TEMP/NEW-photo-fit-case0.glb" \
-            --manifest "$RUNNER_TEMP/NEW-photo-fit-case0-manifest.json" \
+            --h5 "$RUNNER_TEMP/NEW-photo-fit-case1.h5" \
+            --glb "$RUNNER_TEMP/NEW-photo-fit-case1.glb" \
+            --manifest "$RUNNER_TEMP/NEW-photo-fit-case1-manifest.json" \
             --research-stage 18C3C \
             --report "$RUNNER_TEMP/photo-fit-mesh-qa.json" \
             --preview "$RUNNER_TEMP/photo-fit-mesh-native-views.png" \
             --photo-upstream "$RUNNER_TEMP/sjtu-five-photo" \
             --photo-masks "$RUNNER_TEMP/public-boundaries" \
-            --public-case 0 \
+            --public-case 1 \
             --projection-report "$RUNNER_TEMP/five-photo-reprojection-report.json" \
             --photo-overlays "$RUNNER_TEMP/five-photo-overlays" \
-            --original-contours "$RUNNER_TEMP/UPSTREAM-original-P-pred-case0.npz"
+            --original-contours "$RUNNER_TEMP/UPSTREAM-original-P-pred-case1.npz"
       - name: Archive public-case fitting and five-photo overlay evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bracketmotion-preferred-3pass-v110-regression
+          name: bracketmotion-v111-second-public-case-evaluation
           path: |
             ${{ runner.temp }}/parametric-stage3.json
-            ${{ runner.temp }}/NEW-photo-fit-case0.h5
-            ${{ runner.temp }}/NEW-photo-fit-case0.glb
-            ${{ runner.temp }}/NEW-photo-fit-case0-manifest.json
+            ${{ runner.temp }}/NEW-photo-fit-case1.h5
+            ${{ runner.temp }}/NEW-photo-fit-case1.glb
+            ${{ runner.temp }}/NEW-photo-fit-case1-manifest.json
             ${{ runner.temp }}/photo-fit-mesh-qa.json
             ${{ runner.temp }}/photo-fit-mesh-native-views.png
             ${{ runner.temp }}/five-photo-reprojection-report.json
-            ${{ runner.temp }}/UPSTREAM-original-P-pred-case0.npz
+            ${{ runner.temp }}/UPSTREAM-original-P-pred-case1.npz
             ${{ runner.temp }}/five-photo-overlays/*.png
           if-no-files-found: ignore
           retention-days: 3
