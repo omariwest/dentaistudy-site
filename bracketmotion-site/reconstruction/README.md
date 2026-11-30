@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: 18B saved results PASS; 18C1 learned public-photo edges PASS; 18C2 optimizer E-step PASS; 18C3A camera fitting PASS; 18C3B individual tooth poses PASS; 18C3C newly optimized 28-tooth H5/GLB research model PASS on original public five-photo case 0.** Five-view reconstruction fidelity, clinical geometry, occlusion and general-patient validation remain UNKNOWN; 18C3D is next on approval. No UI, Vercel or production database changes.
+**Status: 18B/18C1/18C2/18C3A/B/C research execution PASS; 18C3D five-view GLB/photo reprojection completed, but PHOTO-FIDELITY GATE HELD due to visible buccal/posterior contour discrepancies.** Public same-case model only: neither clinical geometry nor patient matching, calibrated dimensions, occlusion or generalization are established. No UI, Vercel or production database changes.
 
 ## Source and permitted reuse
 
@@ -173,6 +173,23 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 - Public research-only model ZIP, manifest, stage loss report, QA JSON and native-axis image in artifact `task18c3c-new-public-photo-fitted-model`, GitHub Actions artifact **15394285703** (expires **December 3, 2026**). No patient photos are in the archive; the image is **3D mesh preview only**, not a five-photo silhouette or occlusal validation.
 - **Next 18C3D after founder approval:** independently project the newly fitted teeth through the five original view cameras, compare rendered/observed contours with the original public photographs, inspect arch orientation, crown appearance and occlusion. Current research success **must not** be marketed as patient-matched, scanner-equivalent, prediction-grade or clinically approved.
 
+## Stage 18C3D — independent five-public-photo reprojection QA (30 November 2026)
+
+**Execution PASS, visual-fidelity gate HOLD.** [Research CI run 46452124079](https://github.com/omariwest/dentaistudy-site/actions/runs/46452124079) re-ran the original pinned public-five-photo fitting pipeline and reprojected vertices from the **NEW** exported GLB using saved H5 camera parameters, original upstream FDI per-view tooth visibility and the correct lower-relative-arch convention. [18B regression run 46452124184](https://github.com/omariwest/dentaistudy-site/actions/runs/46452124184) also PASS; no old export behavior changed.
+
+| Actual public photo | Four-pixel tolerance F1 vs inferred edges | Eight-pixel tolerance F1 | Symmetric mean contour distance, px |
+|---|---:|---:|---:|
+| Upper occlusal | 0.39757 | 0.67849 | 6.695 |
+| Lower occlusal | 0.54135 | 0.80119 | 4.897 |
+| Left buccal | 0.27932 | 0.50238 | 11.513 |
+| Right buccal | 0.19524 | 0.40429 | 14.558 |
+| Frontal | 0.34586 | 0.59021 | 8.154 |
+
+- The original five public photos and overlays were reviewed. Occlusal arch silhouettes broadly resemble their photo boundaries, while **both buccal views show greater tooth/posterior displacement**, particularly the right view. The frontal view is intermediate. The 28 named teeth remain individually 3D editable, but the export cannot yet be claimed patient-matched or anatomically validated.
+- The output uses 2D **depth-sorted per-tooth convex hulls**, a simplified representation of 3D crown edges, and compares to photo-derived original model masks as well as author's own annotated edges. This is **not a true ray-traced 3D render, millimetre error, new-case clinical test, independent ground-truth surface reconstruction, or guarantee of occlusal correctness**. Both reference masks and model were derived from the same published case; training overlap is possible.
+- Research artifact `task18c3d-five-public-photo-projection-qa`, ID **15395550033**, retains H5, GLB, manifest, QA reports, **five public image overlays**, the five-view montage and the per-view JSON (three-day retention to **3 December 2026**). Public photographs and fitted results have not been committed to GitHub.
+- **Engineering judgment:** do not move directly to 18C4 (missing teeth/unseen patients), 18D (backend) or 18E (deployment). First determine if the visible contour error is an artifact of the simplified convex-hull drawing versus the **original optimizer's actual concave visible-tooth contour algorithm**. If source-model contour mismatch persists, only then refine original camera initialization/iteration on the same public benchmark. Preserve one optimized research engine, no invented CAD workflow.
+
 ## Stage gates (one small reviewed step at a time)
 
 1. **18A — Research artifact/geometry contract:** pinned source, FDI labels,
@@ -185,7 +202,7 @@ and EM optimization runtime. The general-patient inference gate remains closed.
    - **18C3A PASS:** real bounded stage-0 M-step on learned public-case edges; finite M/E outputs and camera parameters updated without tooth-geometry changes.
    - **18C3B PASS:** original bounded stage-1/2 camera/arch-scale and 28-tooth pose fitting, reduced source objective and genuine per-tooth changes on the original case.
    - **18C3C PASS:** bounded original statistical tooth-shape fitting produced a newly calculated 28-tooth H5 and pose-corrected GLB from original public five-photo inferred masks, 28/28 watertight named teeth; general-patient accuracy untested.
-   - **18C3D NEXT:** five-view projection and photograph correspondence QA, crown geometry/orientation/occlusion review; no invented clinical accuracy.
+   - **18C3D REVIEW COMPLETE / FIDELITY HOLD:** independent exported GLB reprojections measured vs all five original public images. Lateral buccal fit notably weaker than occlusal fit, and simplified rasterization may contribute. Diagnose source visible contours vs exported silhouette before approving 18C4.
    - **18C4:** remove demo-only presence/reference assumptions, guard missing teeth, and benchmark on legally authorized unseen cases (never automatically commit patient data). Only then consider a secure clinician-facing backend.
 4. **18D — Controlled BracketMotion integration:** create authenticated,
    explicit-consent processing and ephemeral result handling; translate
