@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: Research 18C3F increased the original optimizer iteration budget (3/5/5→15/20/20) and improved five-view original P_pred F1(4px) for the public case, but photo-fidelity remains ON HOLD due to buccal/posterior mismatch.** Original full E/M loops and grid searches have NOT been replicated. No patient reconstruction accuracy, clinical approval, live app or deployment.
+**Status: Research 18C3G repeated original camera E/M three times and improved all five public-photo contour F1 scores, but photo-fidelity remains ON HOLD due to buccal/posterior mismatch.** Upstream full camera grid initialization and full repeated pose/shape cycles remain untested; no clinical or patient reconstruction accuracy claims, live app or deployment.
 
 ## Source and permitted reuse
 
@@ -223,6 +223,22 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 - The original boundary segmentation itself agrees strongly with the authors' public manually annotated edges in 18C1 (**right 0.95893; left 0.98556** for 4px tolerance) on this same case; this comparison has possible training overlap and is not clinical validation.
 - The pinned upstream `main.py` runs three camera/relative-jaw initialization grid searches and **repeated original EM outer stages** (10 camera, 5 row scale, 10 alternating tooth-rotation, scale, shape, translation loops). The BracketMotion research runner still uses only **one outer pass**. Next: test a few **rollback-safe** original camera E/M passes under the same five-photo metrics, then consider the full initialization search only if justified. Do not create a second 3D engine, replace the GLB or start clinical backend integration.
 - Research artifact `task18c3f-extended-original-optimizer-public-benchmark`, ID **15398536199**, has source masks/contours, GLB, all overlays, metric JSON and H5 (3-day retention). **Do not claim clinical accuracy or generalization.**
+
+## Stage 18C3G — three rollback-safe original camera E/M passes (1 December 2026)
+
+**Research PASS, visual-fidelity still HOLD:** [GitHub Actions run 46460997577](https://github.com/omariwest/dentaistudy-site/actions/runs/46460997577) ran three original camera M-steps (at most 15 SLSQP iterations each), each followed by fresh original five-photo E-step, preserving only improved source states. All three passes accepted. Stage-0 E loss **393.72→286.25→158.88**, final fitted E loss **59.584→34.046** versus v106. Original P_pred 4px F1 for the same case:
+
+| Original public view | v106 single camera E/M pass | v107 three camera E/M passes |
+|---|---:|---:|
+| Upper occlusal | 0.45824 | 0.58521 |
+| Lower occlusal | 0.59149 | 0.70440 |
+| Left buccal | 0.36585 | 0.38937 |
+| Right buccal | 0.22917 | 0.29022 |
+| Frontal | 0.40749 | 0.42404 |
+
+All original source-to-inferred mean distances improved, including right buccal **16.17→12.34 resized pixels**, though visible posterior mismatch remains. The new research GLB preserves 28 watertight named teeth and lower-relative-arch pose. Source contour result, five overlays, H5/GLB, model metrics: 3-day CI artifact `task18c3g-camera-outer-em-public-benchmark`, ID **15398413082**. No patient images were processed and no clinical generalization established.
+
+**Next:** test six original camera passes with the same rollback rule; consider the upstream authors' complete search/outer-cycle recipe only once the added work justifies it. Do not advance 18C4/18D/18E without independent anatomical review.
 
 ## Stage gates (one small reviewed step at a time)
 

@@ -1,9 +1,9 @@
 # BracketMotion — Master Project Plan v107
-> **Status:** Founder authorized continued focused research. **18C3G original camera E/M repeatability benchmark in isolated CI**, after 18C3F increased all five contour F1 scores but left buccal/posterior mismatch. Source-model photo-fidelity gate remains HELD; no clinician data, app/backend/deployment work.
+> **Status:** **18C3G RESEARCH BENCHMARK PASS; camera outer E/M improved all five public photo contour scores but clinical fidelity still HELD.** All three camera passes reduced E loss; source P_pred F1 lower occlusal 0.591→0.704 and right buccal 0.229→0.290. Posterior/lateral alignment remains weak and unvalidated. No backend/deployment changes.
 > **Branch:** `bracketmotion` in `omariwest/dentaistudy-site` only. Shared DentAIstudy `main` and auth settings untouched.
 > **Product identity:** [BracketMotion Product Identity](BracketMotion-Product-Identity.md).
 > **Previous master tracker:** [v106](BracketMotion-Master-Project-Plan-v106.md). All previous master versions retained.
-> **Current gate:** 18C3G: rerun the original stage-0 camera E/M for three bounded outer passes (15 SLSQP iterations each), checkpoint only strict E-loss improvement, then retain the previously verified stage 1/2/3 algorithm and compare original P_pred five-view F1 against v106. Full upstream grid search remains out of scope until measured.
+> **Current gate:** [18C3G GitHub Actions run 46460997577](https://github.com/omariwest/dentaistudy-site/actions/runs/46460997577) SUCCESS; artifact **15398413082**. Repeated original camera E/M made Stage-0 E loss 393.72→286.25→158.88 in three accepted passes. Source contour F1 improved in all 5 photos. Next controlled comparison: 6 camera passes total, same data and model; full original camera-grid search still out of scope.
 
 
 ## Task 18C3 — four reviewable research gates (30 November 2026)
@@ -21,8 +21,8 @@
 
 - [x] Edited the EXISTING `preflight_parametric_fit.py` Stage-0 section to optionally attempt **three** original camera E/M passes (15 inner SLSQP iterations per pass), with a fresh original E-step after each and rollback to the best previously saved source state if loss does not improve. Default remains exactly one pass, preserving earlier 18C2/18C3A contracts.
 - [x] Updated the EXISTING research CI workflow to use `--stage0-passes 3` with the same original case 0 public five images, 20 inner stage-1/2/3 SLSQP iterations, original fitted 28-tooth GLB, five direct source P_pred contours and five overlays. No new module, second model, CAD source, Supabase, Vercel or production processing.
-- [ ] Verify CI; record number of accepted camera passes and original stage-0 E loss, full fitted E loss, **per-view source P_pred F1(4px)**, mean distances and H5/GLB integrity. v106 baselines: UPPER **0.45824**, LOWER **0.59149**, LEFT **0.36585**, RIGHT **0.22917**, FRONTAL **0.40749**.
-- [ ] Make the next decision on actual edge/visual correspondence; note that even strictly decreasing original internal E loss need not improve image F1. Do not proceed to 18C4/18D/18E until visual fidelity is credible on independent images.
+- [x] **Research CI PASS (1 December 2026):** [run 46460997577](https://github.com/omariwest/dentaistudy-site/actions/runs/46460997577), exact five public photos, original source pinned. All three bounded camera E/M passes accepted as source E-loss improvement: **393.72178→286.24708→158.87535** (first pass 393.72 from original 549.41). Final source Stage-3 E objective **59.58445→34.04570** vs v106. **Original P_pred F1(4px)** upper **0.45824→0.58521**, lower **0.59149→0.70440**, left **0.36585→0.38937**, right **0.22917→0.29022**, frontal **0.40749→0.42404**. All five source contour mean distances improved (right **16.168→12.339px**). New H5/GLB retained 28 FDI-named watertight teeth and fitted lower relative jaw pose. Research artifact **15398413082** (3-day retention).
+- [x] **Interpretation:** repeating the original camera E/M stage, not replacing geometry or the boundary detector, produced clear improvement in both fit loss and photo contour measurements. Occlusal fit is now materially better, but both buccal projections retain posterior mismatch (right source F1 only **0.29022**). This is evidence to extend the same rollback-safe camera stage modestly, not yet to assert patient-matched clinical reconstruction. Original full upstream schedule includes up to ten Stage-0 cycles and camera-grid initialization; next experiment can test **six** of the same Stage-0 E/M passes without new code architecture.
 
 ## Task 18C3F — bounded original optimizer iteration-budget benchmark (1 December 2026)
 
@@ -912,4 +912,4 @@ Edit existing source blocks and remove the original obsolete rule instead of app
 
 ## v107 handoff
 
-Original Stage-0 camera E/M repeatability probe (up to three bounded SLSQP camera passes) with best-state rollback. Compare exactly five source-model boundary F1 scores to v106 extended single-pass. No claim of clinical accuracy; patient processing and 18C4/18D/18E remain blocked.
+**18C3G COMPLETE, fidelity still HOLD.** CI run 46460997577: three original bounded camera E/M passes all accepted, Stage-0 loss 393.72→158.88; original P_pred F1 improved across all five published photographs, right buccal 0.229→0.290, lower occlusal 0.591→0.704. Next v108 compare six rollback-safe original Stage-0 passes with identical source data, not production or clinician cases. 18C4/18D/18E blocked.
