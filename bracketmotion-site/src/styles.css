@@ -1515,8 +1515,8 @@ a {
   cursor: grabbing;
 }
 
-.ceph-tracing__landmark .ceph-tracing__hit:focus-visible {
-  /* The large hit target stays invisible; the selected landmark itself changes colour. */
+.ceph-tracing__landmark .ceph-tracing__hit:focus {
+  /* Keep keyboard adjustment available without a browser focus rectangle. */
   stroke: transparent;
   outline: none;
 }
