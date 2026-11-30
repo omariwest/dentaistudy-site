@@ -117,9 +117,19 @@ the saved-case export is run and the file inspected in a 3D viewer.
    license obligations, security/privacy, 3D editing and honest limitations.
    Only after all gates: final Vercel preview and founder acceptance.
 
-Sketchfab brackets/wires/ligatures are **not** included in this stage:
-the founder has requested permission from the owner. Preserve the existing
-illustrative layers until licensed assets or independent geometry are ready.
+### Separate appliance asset permission
+
+The founder has received **direct written permission** from Sketchfab creator
+**CriisMora** to use and modify the linked *Teeth 3D Print Model* for
+BracketMotion. The original reply is retained privately by the founder; do not
+commit private correspondence or imply that this is the MIT research license.
+The public asset listing describes a Blender scene and a printable model; the
+actual downloadable package and its bracket, wire and ligature parts have
+**not yet been inspected**. Until an authorized package is obtained and verified,
+do not import, redistribute, or claim that its exact appliance geometry is
+integrated. Verify distinct object names/materials, suitability for optimization,
+and web rendering size before inclusion. Keep the existing illustrative layers
+until that separate integration passes.
 
 ## Strict scope
 
