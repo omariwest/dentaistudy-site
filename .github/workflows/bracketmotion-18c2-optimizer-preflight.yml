@@ -1,4 +1,4 @@
-name: BracketMotion 18C3F original optimizer extended iteration benchmark
+name: BracketMotion 18C3G original repeated camera EM benchmark
 on:
   push:
     branches: [bracketmotion]
@@ -67,6 +67,7 @@ jobs:
             --out "$RUNNER_TEMP/parametric-stage3.json" \
             --case 0 \
             --stage0-maxiter 15 \
+            --stage0-passes 3 \
             --stage2-maxiter 20 \
             --stage3-maxiter 20 \
             --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
@@ -98,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: task18c3f-extended-original-optimizer-public-benchmark
+          name: task18c3g-camera-outer-em-public-benchmark
           path: |
             ${{ runner.temp }}/parametric-stage3.json
             ${{ runner.temp }}/NEW-photo-fit-case0.h5

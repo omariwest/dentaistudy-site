@@ -84,6 +84,7 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--case", type=int, choices=(0, 1), default=0)
     ap.add_argument("--stage0-maxiter", type=int, default=0, help="Bounded stage-0 camera M-step; 0 retains E-step-only preflight")
+    ap.add_argument("--stage0-passes", type=int, choices=(1, 3), default=1, help="1 original probe pass (default), or 3 rollback-safe E/M camera passes")
     ap.add_argument("--stage2-maxiter", type=int, default=0, help="Bounded stage-1/2 tooth pose M-steps; 0 keeps 18C3A behavior")
     ap.add_argument("--stage3-maxiter", type=int, default=0, help="Bounded original tooth shape M-step; requires stage-2")
     ap.add_argument("--fitted-h5", type=Path, help="Newly computed research H5; only with stage-3 enabled")
@@ -91,6 +92,8 @@ def main():
     args = ap.parse_args()
     if args.stage0_maxiter not in (0, 2, 3, 4, 5, 15):
         ap.error("--stage0-maxiter must be 0, 2-5, or the bounded 15-iteration research probe")
+    if args.stage0_passes > 1 and not args.stage0_maxiter:
+        ap.error("Repeated camera E/M requires --stage0-maxiter")
     if args.stage2_maxiter not in (0, 2, 3, 4, 5, 20) or (args.stage2_maxiter and not args.stage0_maxiter):
         ap.error("--stage2-maxiter requires stage-0 fitting and must be 2-5 or 20 research iterations")
     if args.stage3_maxiter not in (0, 3, 5, 8, 20) or bool(args.stage3_maxiter) != bool(args.fitted_h5):
@@ -144,8 +147,38 @@ def main():
         # This intentionally CANNOT be described as a newly fitted tooth shape/mesh.
         before = {key: value.copy() for key, value in em.get_current_e_step_result().items()}
         teeth_before = em.X_trans.copy()
-        em.maximization_step_5Views(stage=0, step=-1, maxiter=args.stage0_maxiter, verbose=False)
-        m_loss = float(em.loss_maximization_step)
+        best_camera_e = total
+        best_camera_state = before
+        camera_passes = []
+        m_loss = float("nan")
+        for pass_index in range(args.stage0_passes):
+            # The pinned upstream routine alternates a bounded M-step with
+            # a fresh E-step. Preserve only improved, finite fitted cameras.
+            em.maximization_step_5Views(
+                stage=0, step=-1, maxiter=args.stage0_maxiter, verbose=False
+            )
+            m_loss = float(em.loss_maximization_step)
+            em.expectation_step_5Views(stage=0, verbose=False)
+            candidate_e = float(em.get_e_loss())
+            if not np.isfinite([m_loss, candidate_e]).all() or candidate_e <= 0:
+                raise ValueError("Repeated original camera optimizer produced nonfinite loss")
+            accepted = bool(candidate_e < best_camera_e)
+            camera_passes.append({
+                "pass": pass_index + 1,
+                "maxiter": args.stage0_maxiter,
+                "m_loss": m_loss,
+                "e_loss": candidate_e,
+                "accepted": accepted,
+            })
+            if not accepted:
+                em.load_e_step_result_from_dict(best_camera_state)
+                em.expectation_step_5Views(stage=0, verbose=False)
+                break
+            best_camera_e = candidate_e
+            best_camera_state = {
+                key: value.copy() for key, value in em.get_current_e_step_result().items()
+            }
+        em.load_e_step_result_from_dict(best_camera_state)
         em.expectation_step_5Views(stage=0, verbose=False)
         post_e_loss = float(em.get_e_loss())
         changes = {
@@ -163,6 +196,8 @@ def main():
             raise ValueError("Stage-0 camera-only probe unexpectedly changed tooth geometry")
         stage0 = {
             "maxiter": args.stage0_maxiter,
+            "passes_requested": args.stage0_passes,
+            "camera_passes_attempted": camera_passes,
             "maximization_loss": m_loss,
             "expectation_loss_after": post_e_loss,
             "expectation_loss_delta": post_e_loss - total,
