@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: v109 tested original alternating pose/shape E/M cycles: execution PASS, 3/5 source contour F1 scores worsened. Preferred three-pass/no-extra-cycles setting restored and regression verified in run 46466858453 with byte-identical v108 H5 and five matching F1 scores. PHOTO-FIDELITY remains ON HOLD.** The authors’ original grid initialization is the next research candidate; no clinical claims, patient data, app or deployment changes.
+**Status: v110 tested one original-author lower-jaw initial depth candidate z=3; it worsened 4/5 original five-photo contour F1 scores. The preferred v108 source z=0/three-camera-pass reconstruction remains selected; workflow restored and regression verification pending. PHOTO-FIDELITY remains ON HOLD.** Avoid endless tuning and model splicing; no patient data, live app or deployment changes.
 
 ## Source and permitted reuse
 
@@ -273,6 +273,24 @@ All original source-to-inferred mean distances improved, including right buccal 
 **Decision:** despite better upper and frontal F1, lower/left/right F1 regressed, including the highest-risk right buccal. Mean contour distances were mixed (lower worse, other four better). The selected model remains v108 three-pass camera, with **zero additional** alternating cycles. The existing CI workflow has been restored; the optional research flag `--pose-shape-cycles 1/2` retains default `0` so past scripts remain unchanged. **Preferred rollback verified:** [run 46466858453](https://github.com/omariwest/dentaistudy-site/actions/runs/46466858453) SUCCESS; fitted H5 SHA256 `688178776c6e17ed7cfdf14e2316efcfe12a62b364661aec96ccdd3f8c04931e` byte-identical to v108, all five source F1 values unchanged, 28/28 named watertight tooth meshes and original fitted lower-jaw pose intact. Research artifact `bracketmotion-preferred-3pass-v109-regression` ID **15402080593** (3-day retention). Numerical fit is not clinical quality or anatomical validation.
 
 Short-lived original public artifacts (newly calculated H5 and GLB, five source and GLB overlays, per-view JSON, cycle diagnostics): `bracketmotion-18c3i-alternating-pose-shape-research`, artifact **15401401324**. Suggested next measured gate: original research camera/relative-pose grid initialization, not an alternate optimizer. **18C4/18D/18E blocked.**
+
+## Stage 18C3J — original z=3 lower-jaw initialization tested and rejected (1 December 2026)
+
+**Research execution PASS; selection REJECTED:** [GitHub Actions 46469009603](https://github.com/omariwest/dentaistudy-site/actions/runs/46469009603), same pinned original source, case-0 five public photo masks, 28 statistical tooth priors, 3 camera E/M passes and no additional pose/shape cycles. Original author’s `searchDefaultRelativePoseParams` uses initial `rela.t.z` candidates 0, 3, 6; v110 tested **3 only**, versus the verified default **0**.
+
+| View | Selected original z=0 4px P_pred F1 | Candidate z=3 4px P_pred F1 |
+|---|---:|---:|
+| Upper occlusal | **0.58521** | 0.52240 |
+| Lower occlusal | **0.70440** | 0.65482 |
+| Left buccal | **0.38937** | 0.38234 |
+| Right buccal | **0.29022** | 0.28801 |
+| Frontal | 0.42404 | **0.43811** |
+
+- Candidate z=3 final fitted original E objective **34.41206**; all **28 independently named watertight teeth** and lower-relative-jaw transform passed the existing model QA. The original five contour overlays were inspected; a slightly better frontal result does not justify weaker occlusal and lateral performance.
+- The original author's full three-part camera/relative-jaw *grid search* is **not** implemented, and z=6 has **not** been tested. We are not trying to achieve perfect photo contours by endlessly tuning research hyperparameters.
+- The preferred CI workflow is restored to default `z=0` and three camera E/M passes; `--initial-relative-z` remains an optional reproducibility flag. Do not combine view-specific parts from competing three-dimensional fits.
+- Research artifact `bracketmotion-18c3j-original-jaw-depth-3-probe`, ID **15402657762**, includes new H5/GLB, original source contour points, all five overlays, fitted camera and mesh QA reports. Temporary retention. No real patient data or application changes.
+- **Next product judgment:** define a pragmatic *approximate visualization* acceptance standard and test independent public examples before planning broader application integration. Current cases and overlays do **not** establish patient-matched clinical surface accuracy or occlusal relations.
 
 ## Stage gates (one small reviewed step at a time)
 
