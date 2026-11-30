@@ -1,9 +1,9 @@
 # BracketMotion — Master Project Plan v108
-> **Status:** Founder-authorized **18C3H six-pass original camera E/M benchmark in isolated research CI**, following v107 three-pass improvement. Real five-photo fidelity, posterior positioning and occlusion remain unvalidated; 18C4/18D/18E and deployment stay blocked.
+> **Status:** **18C3H SIX-PASS RESEARCH RUN PASSED EXECUTION BUT FAILED FIDELITY SELECTION:** four of five original source P_pred contour F1 scores fell relative to v107 three-pass model despite lower Stage-0 loss. The active research workflow is restored to **three passes**, awaiting regression recheck. Clinical photo fidelity still ON HOLD; no backend/deployment.
 > **Branch:** `bracketmotion` in `omariwest/dentaistudy-site` only. Shared DentAIstudy `main` and auth settings untouched.
 > **Product identity:** [BracketMotion Product Identity](BracketMotion-Product-Identity.md).
 > **Previous master tracker:** [v107](BracketMotion-Master-Project-Plan-v107.md). All previous master versions retained.
-> **Current gate:** 18C3H original Stage-0 E/M camera passes increased from 3 to 6 with the same original source SLSQP 15 and Stage-1/2/3 20 caps, only on pinned public case 0. Retain all 18C3G rollback checks and source P_pred overlays; compare measured five-view F1 vs [v107 baseline run 46460997577](https://github.com/omariwest/dentaistudy-site/actions/runs/46460997577).
+> **Current gate:** [v108 six-pass run 46461927466](https://github.com/omariwest/dentaistudy-site/actions/runs/46461927466) SUCCESS for execution, but **four of five source contour scores regressed** vs [better three-pass run 46460997577](https://github.com/omariwest/dentaistudy-site/actions/runs/46460997577). Six-pass model is rejected for default research use. Existing GitHub workflow reverted to three passes; check the triggered preferred-configuration regression run. Posterior fit and independent accuracy remain unproven.
 
 
 ## Task 18C3 — four reviewable research gates (30 November 2026)
@@ -21,8 +21,8 @@
 
 - [x] Edited only the existing `--stage0-passes` allowed values `(1, 3, 6)`; old default `1` and earlier `3` remain usable. The exact original optimizer code and best-state-on-loss-improvement rollback remain unchanged. No new research modules.
 - [x] Edited existing public-only CI workflow to use `--stage0-passes 6` with identical learned five-view masks, original source statistical teeth, fixed random seed and prior Stage-1/2/3 inner iteration caps. Produce the same H5, GLB, five source `P_pred` point sets and photo overlays.
-- [ ] Verify CI outcomes and per-view original-source contour vs inferred-edge scores. Compare to **v107 3-pass baseline:** upper **0.58521**, lower **0.70440**, left **0.38937**, right **0.29022**, frontal **0.42404**. Record changed geometry, camera passes accepted, source E loss, five-view mean distances and any worse result.
-- [ ] Retain a higher-pass setup only if actual photo/contour fit improves without anatomical red flags; lower source E loss does NOT establish clinically matched crowns. Preserve 18C4/18D/18E hold, and evaluate true pinned author's search/outer schedule only if this test justifies it.
+- [x] **Measured public research comparison:** [v108 six-pass run 46461927466](https://github.com/omariwest/dentaistudy-site/actions/runs/46461927466) completed SUCCESS, all 6 camera E/M passes accepted by original Stage-0 E loss (camera loss **158.875→68.800** vs three-pass model), but final Stage-3 E loss **worsened 34.046→34.618** and original source contour **F1(4px) fell in four of five views**: upper **0.58521→0.56716**, lower **0.70440→0.63048**, left **0.38937→0.34945**, right **0.29022→0.27643**; only frontal **0.42404→0.48486** improved. GLB F1 likewise fell in four views; all 28 named meshes remain watertight and lower-jaw pose intact. Source and five photo overlays archived as `task18c3h-six-camera-outer-em-public-benchmark`, artifact **15397864173** (expires 3 December 2026).
+- [x] **Senior engineering decision:** six-pass configuration is **not the preferred model** because it reduced original camera E objective but worsened four of five direct photo contour F1s and slightly worsened the full fitted Stage-3 E loss. **Restored the existing research GitHub workflow from six to three camera passes** in place. The CLI's six-pass option remains available solely for reproducible experiments; it is not the default or selected model. We must not choose models using only SLSQP E loss or a single frontal view. The residual posterior mismatch persists at three passes, so full original camera-grid initialization and alternating pose/shape loops need separate bounded/validated study before any 18C4/18D/18E deployment.
 
 ## Task 18C3G — original stage-0 repeated camera E/M benchmark (1 December 2026)
 
@@ -925,4 +925,4 @@ Edit existing source blocks and remove the original obsolete rule instead of app
 
 ## v108 handoff
 
-Research experiment queued: compare six bounded original camera E/M passes to the three-pass v107 baseline under identical five public photos and source-only metrics. Do not claim clinical reconstruction match. No application, production backend or deployment touched.
+**18C3H COMPLETE AS EXPERIMENT; NOT SELECTED.** Six-pass original Stage-0 camera E/M run 46461927466 succeeded numerically but degraded 4/5 original source contour F1 scores vs better three-pass 46460997577. Active workflow restored to 3 passes and awaits fresh regression CI. Next research should investigate the upstream source camera grid and alternating E/M tooth-pose/shape schedule rather than more camera iterations. Clinical-fidelity gate remains HOLD; no app, Supabase, Vercel, DentAIstudy main or patient data changes.

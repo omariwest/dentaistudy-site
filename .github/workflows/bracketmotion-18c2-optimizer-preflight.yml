@@ -1,4 +1,4 @@
-name: BracketMotion 18C3H six original camera EM passes benchmark
+name: BracketMotion preferred 3-pass camera EM research QA
 on:
   push:
     branches: [bracketmotion]
@@ -67,7 +67,7 @@ jobs:
             --out "$RUNNER_TEMP/parametric-stage3.json" \
             --case 0 \
             --stage0-maxiter 15 \
-            --stage0-passes 6 \
+            --stage0-passes 3 \
             --stage2-maxiter 20 \
             --stage3-maxiter 20 \
             --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
@@ -99,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: task18c3h-six-camera-outer-em-public-benchmark
+          name: bracketmotion-preferred-3pass-public-fidelity-qa
           path: |
             ${{ runner.temp }}/parametric-stage3.json
             ${{ runner.temp }}/NEW-photo-fit-case0.h5

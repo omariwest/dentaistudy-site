@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: Research 18C3G repeated original camera E/M three times and improved all five public-photo contour F1 scores, but photo-fidelity remains ON HOLD due to buccal/posterior mismatch.** Upstream full camera grid initialization and full repeated pose/shape cycles remain untested; no clinical or patient reconstruction accuracy claims, live app or deployment.
+**Status: v108 research found six original camera passes reduce internal camera loss but worsen photo contour fit in four of five views; the preferred CI configuration is restored to the better three-pass v107 model. PHOTO-FIDELITY REMAINS ON HOLD.** Upstream camera-grid initialization and alternating tooth pose/shape outer cycles remain untested; no clinical or patient-matched reconstruction claims, live app or deployment.
 
 ## Source and permitted reuse
 
@@ -239,6 +239,22 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 All original source-to-inferred mean distances improved, including right buccal **16.17→12.34 resized pixels**, though visible posterior mismatch remains. The new research GLB preserves 28 watertight named teeth and lower-relative-arch pose. Source contour result, five overlays, H5/GLB, model metrics: 3-day CI artifact `task18c3g-camera-outer-em-public-benchmark`, ID **15398413082**. No patient images were processed and no clinical generalization established.
 
 **Next:** test six original camera passes with the same rollback rule; consider the upstream authors' complete search/outer-cycle recipe only once the added work justifies it. Do not advance 18C4/18D/18E without independent anatomical review.
+
+## Stage 18C3H — six-pass camera fit rejected after quantitative comparison (1 December 2026)
+
+**Execution PASS; model choice REJECTED:** [six-pass research run 46461927466](https://github.com/omariwest/dentaistudy-site/actions/runs/46461927466) used the same original public five photos and existing source optimizer (15 SLSQP iterations for each of 6 Stage-0 camera E/M passes, stage 1/2/3 caps 20). All six passes decreased original Stage-0 E loss **158.875→68.800** from the prior three-pass checkpoint. However full Stage-3 fitted E loss **rose 34.046→34.618**, and direct source visible P_pred 4px contour F1 degraded in **four of five views**:
+
+| View | Better v107 three-pass | v108 six-pass |
+|---|---:|---:|
+| Upper occlusal | **0.58521** | 0.56716 |
+| Lower occlusal | **0.70440** | 0.63048 |
+| Left buccal | **0.38937** | 0.34945 |
+| Right buccal | **0.29022** | 0.27643 |
+| Frontal | 0.42404 | **0.48486** |
+
+- Source-to-inferred mean distance also worsened upper/lower/right, while left and frontal mean distances improved; model selection therefore cannot rely on median F1, a single view, or lower Stage-0 optimization loss. Same public case, no independent patient test.
+- All 28 FDI GLB meshes remained watertight and fitted lower-jaw relative pose verified. Artifact `task18c3h-six-camera-outer-em-public-benchmark` ID **15397864173** (3-day retention).
+- **Decision:** restored existing GitHub QA workflow to **three camera E/M passes**. Six-pass remains an opt-in scientific repeatability flag but **not** the chosen workflow model. Additional camera passes are not automatically safer. **Next investigation** should use the upstream authors' originally intended camera/relative-pose grid-search initialization and alternating tooth pose/shape outer E/M cycles, in separate controlled, rollback-safe research tasks. No 18C4/18D/18E or live app/backend changes.
 
 ## Stage gates (one small reviewed step at a time)
 
