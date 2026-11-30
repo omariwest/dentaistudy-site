@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: v108 research found six original camera passes reduce internal camera loss but worsen photo contour fit in four of five views; the preferred CI configuration is restored to the better three-pass v107 model. PHOTO-FIDELITY REMAINS ON HOLD.** Upstream camera-grid initialization and alternating tooth pose/shape outer cycles remain untested; no clinical or patient-matched reconstruction claims, live app or deployment.
+**Status: v108 rejected six original camera passes because four of five original P_pred contour F1 scores worsened. The selected THREE-pass research workflow was restored and independently reverified (GitHub Actions run 46462797328). PHOTO-FIDELITY remains ON HOLD.** Original pose/shape outer E/M and camera grid initialization remain untested; no clinical claims, patient data, app or deployment changes.
 
 ## Source and permitted reuse
 
@@ -255,6 +255,8 @@ All original source-to-inferred mean distances improved, including right buccal 
 - Source-to-inferred mean distance also worsened upper/lower/right, while left and frontal mean distances improved; model selection therefore cannot rely on median F1, a single view, or lower Stage-0 optimization loss. Same public case, no independent patient test.
 - All 28 FDI GLB meshes remained watertight and fitted lower-jaw relative pose verified. Artifact `task18c3h-six-camera-outer-em-public-benchmark` ID **15397864173** (3-day retention).
 - **Decision:** restored existing GitHub QA workflow to **three camera E/M passes**. Six-pass remains an opt-in scientific repeatability flag but **not** the chosen workflow model. Additional camera passes are not automatically safer. **Next investigation** should use the upstream authors' originally intended camera/relative-pose grid-search initialization and alternating tooth pose/shape outer E/M cycles, in separate controlled, rollback-safe research tasks. No 18C4/18D/18E or live app/backend changes.
+
+- **Restored preferred workflow verified:** [run 46462797328](https://github.com/omariwest/dentaistudy-site/actions/runs/46462797328) SUCCESS. Original fitted H5 is byte-identical to the selected v107 three-pass H5, and all five source `P_pred` contour scores match exactly. The Poisson GLB binary differs slightly across runners, but all 28 named and watertight meshes and saved lower-jaw pose passed geometry QA. Artifact `bracketmotion-preferred-3pass-public-fidelity-qa`, ID **15398559986**. Recommended next isolated task: authors' alternating tooth pose/shape E/M with the selected three-pass camera state, not further camera passes.
 
 ## Stage gates (one small reviewed step at a time)
 
