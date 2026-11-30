@@ -84,7 +84,7 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--case", type=int, choices=(0, 1), default=0)
     ap.add_argument("--stage0-maxiter", type=int, default=0, help="Bounded stage-0 camera M-step; 0 retains E-step-only preflight")
-    ap.add_argument("--stage0-passes", type=int, choices=(1, 3), default=1, help="1 original probe pass (default), or 3 rollback-safe E/M camera passes")
+    ap.add_argument("--stage0-passes", type=int, choices=(1, 3, 6), default=1, help="1 original pass (default), or 3/6 rollback-safe original camera E/M passes")
     ap.add_argument("--stage2-maxiter", type=int, default=0, help="Bounded stage-1/2 tooth pose M-steps; 0 keeps 18C3A behavior")
     ap.add_argument("--stage3-maxiter", type=int, default=0, help="Bounded original tooth shape M-step; requires stage-2")
     ap.add_argument("--fitted-h5", type=Path, help="Newly computed research H5; only with stage-3 enabled")
