@@ -1,8 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: 18A (source inspection + research-output adapter). Not yet a running
-five-photo inference service.** No UI changes, Vercel deployment, or production
-database changes are part of this stage.
+**Status: Stage 18B automated saved-demo geometry export PASS for both upstream cases; visual clinical comparison and all five-photo inference still unverified.** No UI changes, Vercel deployment, or production database changes are part of this stage.
 
 ## Source and permitted reuse
 
@@ -85,21 +83,45 @@ Windows-style path for the pretrained weights, and reads demo-only reference
 meshes when initializing its evaluation flow. These are actual portability
 and generalization blockers for Stage 18B, not hypothetical restrictions.
 
-The code and contract here have been checked against the upstream source,
-but **the exporter and unit tests have not been executed in a Python scientific
-runtime in this handoff**. Do not label the GLB adapter runtime-verified until
-the saved-case export is run and the file inspected in a 3D viewer.
+The source contract, Python exporter and independent verification **were
+executed** with an isolated Python 3.11 scientific runtime in GitHub Actions
+[run 46430876204](https://github.com/omariwest/dentaistudy-site/actions/runs/46430876204)
+on the `bracketmotion` branch. The job succeeded without any Vercel deployment.
+
+### Actual Stage 18B measurements (30 November 2026)
+
+| Published saved case | GLB with named tooth nodes | Faces | Watertight tooth meshes | GLB size |
+|---|---:|---:|---:|---:|
+| `demo-tag=0.h5` | 28 / 28 | 159,900 | 28 / 28 | 3,124,144 bytes |
+| `demo-tag=1.h5` | 28 / 28 | 159,780 | 28 / 28 | 3,121,052 bytes |
+
+Python unit tests, the pinned HDF5 downloads, GLB integrity, unique FDI
+node names, separate meshes and geometry-only QA image generation succeeded.
+The scientific mesh pass took approximately 25 seconds per saved case on
+the shared CI runner (not a measured photo-to-3D inference runtime).
+
+- SHA256 `demo-tag=0.h5`:
+  `67928512bf4af731fb35a57f8ef0b1a045351f7832250f2fb36845cb87cdda9f`
+- SHA256 `demo-tag=1.h5`:
+  `89b381cde932ccab4cf9fdbccf9d2366902a30db1142508f3deb7af482c2309a`
+- **QA images/reports:** GitHub Actions artifact
+  `task18b-public-demo-mesh-qa` (short retention, three days). Images are
+  generated *only from geometry* and not from clinical photographs. Geometry
+  previews were successfully generated but **not independently visually
+  inspected in this handoff**. Source coordinates/clinical orientation are
+  still uncalibrated and no clinical resemblance score was established.
+
+The CI uses Open3D 0.19.0, NumPy 1.26.4, h5py 3.11.0, trimesh 4.5.3 and
+matplotlib 3.9.2 on Python 3.11, for **saved-result conversion only**. This
+does **not** modernize or execute the upstream TensorFlow 2.6 segmentation
+and EM optimization runtime. The general-patient inference gate remains closed.
 
 ## Stage gates (one small reviewed step at a time)
 
 1. **18A — Research artifact/geometry contract:** pinned source, FDI labels,
    five-photo naming contract, saved-H5 to individual tooth GLB exporter,
    source license and regression tests. Code implemented; runtime proof pending.
-2. **18B — Reproduce genuine upstream cases:** establish a controlled
-   compatible Python environment, execute exporter against both bundled H5
-   files, verify 28 named meshes and visible crowns, inspect accuracy of
-   orientation and geometry. Record time and output size. **No new patient
-   photos.** Only proceed if actual outputs pass.
+2. **18B — Reproduce genuine upstream saved cases:** **Automated conversion PASSED for both original H5s**, each with 28 individually named, watertight GLB teeth; geometry-only image artifacts generated. Human visual orientation and likeness review remains open. **No photo-to-3D inference has run yet.**
 3. **18C — General five-photo engine:** run segmentation and parametric
    optimization on five arbitrary *authorized* photographs, remove demo-only
    ground-truth/reference dependencies, repair Windows paths and legacy
