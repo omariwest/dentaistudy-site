@@ -1,4 +1,4 @@
-name: BracketMotion 18C2 parametric optimizer compatibility
+name: BracketMotion 18C3A bounded stage-0 optimizer probe
 on:
   push:
     branches: [bracketmotion]
@@ -55,20 +55,21 @@ jobs:
           python bracketmotion-site/reconstruction/evaluate_public_boundaries.py \
             --upstream "$RUNNER_TEMP/sjtu-five-photo" \
             --out "$RUNNER_TEMP/public-boundaries"
-      - name: Attempt genuine original five-view EM optimizer initial E-step
+      - name: Execute original E-step and bounded stage-0 camera M-step
         shell: bash
         run: |
           set -euo pipefail
           python bracketmotion-site/reconstruction/preflight_parametric_fit.py \
             --upstream "$RUNNER_TEMP/sjtu-five-photo" \
             --masks "$RUNNER_TEMP/public-boundaries" \
-            --out "$RUNNER_TEMP/parametric-preflight.json" \
-            --case 0
-      - name: Archive research-only preflight diagnostic
+            --out "$RUNNER_TEMP/parametric-stage0.json" \
+            --case 0 \
+            --stage0-maxiter 3
+      - name: Archive research-only stage-0 diagnostic
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: task18c2-public-optimizer-preflight
-          path: ${{ runner.temp }}/parametric-preflight.json
+          name: task18c3a-public-stage0-report
+          path: ${{ runner.temp }}/parametric-stage0.json
           if-no-files-found: ignore
           retention-days: 3
