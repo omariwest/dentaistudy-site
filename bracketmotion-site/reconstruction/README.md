@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: v109 tested two additional original alternating pose/shape E/M cycles after the selected three-pass camera initialization; research execution passed, but original source-photo F1 worsened in 3/5 views, so the selected v108 three-pass/no-extra-cycle model remains preferred. PHOTO-FIDELITY remains ON HOLD.** The authors’ original grid initialization is the next isolated research candidate; no clinical claims, patient data, app or deployment changes.
+**Status: v109 tested original alternating pose/shape E/M cycles: execution PASS, 3/5 source contour F1 scores worsened. Preferred three-pass/no-extra-cycles setting restored and regression verified in run 46466858453 with byte-identical v108 H5 and five matching F1 scores. PHOTO-FIDELITY remains ON HOLD.** The authors’ original grid initialization is the next research candidate; no clinical claims, patient data, app or deployment changes.
 
 ## Source and permitted reuse
 
@@ -270,7 +270,7 @@ All original source-to-inferred mean distances improved, including right buccal 
 | Right buccal | **0.29022** | 0.26311 |
 | Frontal | 0.42404 | **0.46410** |
 
-**Decision:** despite better upper and frontal F1, lower/left/right F1 regressed, including the highest-risk right buccal. Mean contour distances were mixed (lower worse, other four better). The selected model remains v108 three-pass camera, with **zero additional** alternating cycles. The existing CI workflow has been restored; the optional research flag `--pose-shape-cycles 1/2` retains default `0` so past scripts remain unchanged. Numerical fit is not clinical quality or anatomical validation.
+**Decision:** despite better upper and frontal F1, lower/left/right F1 regressed, including the highest-risk right buccal. Mean contour distances were mixed (lower worse, other four better). The selected model remains v108 three-pass camera, with **zero additional** alternating cycles. The existing CI workflow has been restored; the optional research flag `--pose-shape-cycles 1/2` retains default `0` so past scripts remain unchanged. **Preferred rollback verified:** [run 46466858453](https://github.com/omariwest/dentaistudy-site/actions/runs/46466858453) SUCCESS; fitted H5 SHA256 `688178776c6e17ed7cfdf14e2316efcfe12a62b364661aec96ccdd3f8c04931e` byte-identical to v108, all five source F1 values unchanged, 28/28 named watertight tooth meshes and original fitted lower-jaw pose intact. Research artifact `bracketmotion-preferred-3pass-v109-regression` ID **15402080593** (3-day retention). Numerical fit is not clinical quality or anatomical validation.
 
 Short-lived original public artifacts (newly calculated H5 and GLB, five source and GLB overlays, per-view JSON, cycle diagnostics): `bracketmotion-18c3i-alternating-pose-shape-research`, artifact **15401401324**. Suggested next measured gate: original research camera/relative-pose grid initialization, not an alternate optimizer. **18C4/18D/18E blocked.**
 
