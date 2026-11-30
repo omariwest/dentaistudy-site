@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: Stage 18B automated saved-demo geometry export PASS for both upstream cases; visual clinical comparison and all five-photo inference still unverified.** No UI changes, Vercel deployment, or production database changes are part of this stage.
+**Status: 18B saved-demo mesh export PASS; 18C1 actual pretrained five-photo boundary inference PASS on 2 public cases (10 photos).** The parametric EM optimizer has NOT yet processed those newly inferred masks into a 3D patient-matched model. No UI changes, Vercel deployment, or production database changes are part of this stage.
 
 ## Source and permitted reuse
 
@@ -116,17 +116,28 @@ matplotlib 3.9.2 on Python 3.11, for **saved-result conversion only**. This
 does **not** modernize or execute the upstream TensorFlow 2.6 segmentation
 and EM optimization runtime. The general-patient inference gate remains closed.
 
+## Stage 18C1 — real public-photo boundary inference (30 November 2026)
+
+**This is an actual inference run, not saved-H5 conversion.** An isolated Ubuntu GitHub Actions runner cloned the exact upstream commit, installed TensorFlow CPU 2.15.1, used the original upstream `ASPP_UNet` layers and H5 network weights, and called the original `seg.utils.predict_teeth_contour` on the **10 published photographs from original cases 0 and 1** (five views each). The generated edge masks were verified as nonempty and compared with the original authors' public boundary annotations. No arbitrary patient, private OJIMBA photograph, external SaaS endpoint, or web frontend was involved.
+
+- Source-only Python runner: `evaluate_public_boundaries.py`; synthetic metric/contract tests: `test_boundary_evaluation.py`; independent GitHub Actions workflow: `.github/workflows/bracketmotion-18c-photo-boundaries.yml`.
+- **Verified SUCCESS**: [GitHub Actions run 46435509495](https://github.com/omariwest/dentaistudy-site/actions/runs/46435509495), job `public-five-view-segmentation`. Ten nonempty original-model binary masks generated and saved. The workflow compiled source-only unit tests and archived ten image-only edge masks plus a metadata report under artifact `task18c1-public-boundary-report` (artifact ID `15386793721`, limited GitHub retention).
+- Boundary prediction pixel counts in source contract order (UPPER, LOWER, LEFT, RIGHT, FRONTAL) for case 0: **3,553, 3,735, 3,075, 2,812, 3,048**; case 1: **3,513, 3,398, 2,921, 3,336, 4,217**.
+- Tolerant F1 scores (radius 4 px; author annotations resized to each output) for case 0: **0.98701, 0.99740, 0.98556, 0.95893, 0.99684**; case 1: **0.98025, 0.99371, 0.96448, 0.97096, 0.91027**. Arithmetic average approximately **0.97454**. This is a tolerant pixel-boundary metric on the supplied public demonstration set, **not** proof of clinically accurate segmentation of unseen patient photos, teeth surfaces or occlusion; training/test overlap is not independently ruled out.
+- Scientific compatibility: upstream Keras architecture and original H5 weights loaded successfully with **Python 3.11, TensorFlow CPU 2.15.1, SciPy 1.11.4, NumPy 1.26.4, scikit-image 0.22.0 and Pillow 10.4.0**. No TensorFlow, CPU/GPU inference code, or medical images were added to the Vite browser or Supabase Edge.
+- No copy of image data, mask output, model weights or license-protected geometry is committed; all intermediate paths are GitHub runner temporary storage. GitHub retains brief report/mask artifacts separately for **3 days**. Software attribution remains in the research README and MIT license record.
+- **18C1 result: PASS** for boundary detection on both original public five-photo cases. **Next real gate: 18C2**, load parametric statistical shape priors and run at least an initial reproducible 5-view fitting/optimization on those inferred masks, then compare actual optimized geometry to upstream saved cases. Do not claim 3D reconstruction, calibrated dimensions or general patient support until that has passed. The upstream default demo has hardcoded all-teeth-present masking and uses legacy Ray/cycpd/NumPy/Open3D behavior; preserve deterministic tests and isolate any porting work.
+
 ## Stage gates (one small reviewed step at a time)
 
 1. **18A — Research artifact/geometry contract:** pinned source, FDI labels,
    five-photo naming contract, saved-H5 to individual tooth GLB exporter,
    source license and regression tests. Code implemented; runtime proof pending.
 2. **18B — Reproduce genuine upstream saved cases:** **Automated conversion PASSED for both original H5s**, each with 28 individually named, watertight GLB teeth; geometry-only image artifacts generated. Human visual orientation and likeness review remains open. **No photo-to-3D inference has run yet.**
-3. **18C — General five-photo engine:** run segmentation and parametric
-   optimization on five arbitrary *authorized* photographs, remove demo-only
-   ground-truth/reference dependencies, repair Windows paths and legacy
-   library compatibility in an isolated reconstruction runtime. Measure
-   failures, runtimes and uncertainty on held-out test cases.
+3. **18C — Five-photo engine, staged:**
+   - **18C1 PASS:** reproduced the original pretrained segmentation model on both public five-photo research cases; tested all ten original photos, generated ten masks and bounded metric reports in isolated CI.
+   - **18C2 NEXT:** fit statistical tooth-shape priors using those inferred masks; exercise the original five-camera parametric optimizer and inspect the resulting new 3D geometry, not a saved H5.
+   - **18C3:** remove demo-only presence/reference assumptions, guard missing teeth, and benchmark on legally authorized unseen cases (never automatically commit patient data). Only then consider a real clinician-facing backend.
 4. **18D — Controlled BracketMotion integration:** create authenticated,
    explicit-consent processing and ephemeral result handling; translate
    model coordinates and 28 FDI tooth nodes into the existing clinician
