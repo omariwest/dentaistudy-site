@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: 18B original saved-result conversion PASS; 18C1 original photo-boundary inference PASS; 18C2 E-step initialization PASS; 18C3A stage-0 camera fit PASS; 18C3B bounded original per-tooth pose fit PASS on original public case 0.** Shape deformation, photo-derived H5/GLB export and clinical validation have NOT passed. No UI, Vercel or production database changes.
+**Status: 18B saved results PASS; 18C1 learned public-photo edges PASS; 18C2 optimizer E-step PASS; 18C3A camera fitting PASS; 18C3B individual tooth poses PASS; 18C3C newly optimized 28-tooth H5/GLB research model PASS on original public five-photo case 0.** Five-view reconstruction fidelity, clinical geometry, occlusion and general-patient validation remain UNKNOWN; 18C3D is next on approval. No UI, Vercel or production database changes.
 
 ## Source and permitted reuse
 
@@ -161,6 +161,18 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 - **Next after founder approval: 18C3C.** Run bounded original stage-3 tooth shape fitting, export *new* geometry computed from photographic boundaries and use the existing 28-FDI mesh integrity checks. Do not substitute authors' published saved H5 results.
 - This successful optimization fits the same original public photographs used as input, so it does **not** establish accuracy on unseen patients, real dimensions, missing teeth, occlusion, or clinical suitability. No patient materials or live BracketMotion frontend/backend were used.
 
+## Stage 18C3C — new photo-derived 28-tooth H5/GLB (30 November 2026)
+
+**Research PASS, not clinical validation:** [Final GitHub Actions run 46449391158](https://github.com/omariwest/dentaistudy-site/actions/runs/46449391158) executed the original pinned SJTU segmentation on case 0's five published photographs, followed by the original bounded EM stages 0–3, newly saved H5 and 28 FDI-labelled GLB teeth. **No saved author case H5 was used as a shortcut.**
+
+- Stage-3 shape-fitting E objective **72.8182343652081 → 62.35350248192435** in internal nonclinical loss units, five SLSQP iterations maximum, 28/28 individual shape deformations, maximum point displacement **0.244656667 native units** relative to the pose-only model; original feature coefficient maximum absolute **0.269088**. Neither full numerical convergence nor actual accuracy is established.
+- Original model's `EMOPT/UPPER_PRED` and `EMOPT/LOWER_PRED` contain 14×1,500×3 points per arch and 28×1×10 nonzero fitted shape coefficients. H5 **2,032,320 bytes**, SHA256 `52b94a7b7a4d9ad98992eea909c8fb877cd8e0b1b06796333a67787d2cee15ae`.
+- New GLB **3,089,252 bytes**, SHA256 `954b02d37102ec74bd1e291b14bcca5937cb68e9057d257cddcf6911b82bdce2`, 28 individually named FDI tooth nodes, **158,556 triangles, 28/28 watertight**, verified with the original FDI naming contract and mesh geometry integrity checks. The model is not calibrated to millimetres, and the crown/occlusal fidelity has not been measured.
+- **Real defect caught/fixed:** upstream `RELA_R` and `RELA_T` were saved separately in the new H5. The initial GLB conversion rendered lower teeth without their relative jaw position. Updated the existing `export_emopt.py` to apply this exact original fitted lower-arch rigid pose to GLB node transforms while leaving H5 source teeth and individual tooth nodes unchanged; updated existing `verify_saved_cases.py` to verify the transforms directly against H5. New manifest marks `coordinate_frame=upper_row_with_fitted_lower_relative_pose` and `lower_relative_pose_applied=true`. The independent QA report confirms **fitted_lower_relative_pose_verified=true**.
+- Preserved compatibility with Task 18B's saved-case exports. Corrected a pre-existing GitHub Actions test-order regression by installing already declared NumPy dependencies before running existing NumPy tests; no new scientific tools. Final [18B regression run 46449391048](https://github.com/omariwest/dentaistudy-site/actions/runs/46449391048) PASS.
+- Public research-only model ZIP, manifest, stage loss report, QA JSON and native-axis image in artifact `task18c3c-new-public-photo-fitted-model`, GitHub Actions artifact **15394285703** (expires **December 3, 2026**). No patient photos are in the archive; the image is **3D mesh preview only**, not a five-photo silhouette or occlusal validation.
+- **Next 18C3D after founder approval:** independently project the newly fitted teeth through the five original view cameras, compare rendered/observed contours with the original public photographs, inspect arch orientation, crown appearance and occlusion. Current research success **must not** be marketed as patient-matched, scanner-equivalent, prediction-grade or clinically approved.
+
 ## Stage gates (one small reviewed step at a time)
 
 1. **18A — Research artifact/geometry contract:** pinned source, FDI labels,
@@ -172,7 +184,8 @@ and EM optimization runtime. The general-patient inference gate remains closed.
    - **18C2 PASS (initialization only):** the original EMOpt5Views class loaded all 28 actual tooth shape/pose priors, accepted inferred case-0 edges and computed a finite initial five-view loss.
    - **18C3A PASS:** real bounded stage-0 M-step on learned public-case edges; finite M/E outputs and camera parameters updated without tooth-geometry changes.
    - **18C3B PASS:** original bounded stage-1/2 camera/arch-scale and 28-tooth pose fitting, reduced source objective and genuine per-tooth changes on the original case.
-   - **18C3C–D NEXT:** bounded tooth shape fitting and newly computed H5/GLB, then five-view projection QA; no invented clinical accuracy.
+   - **18C3C PASS:** bounded original statistical tooth-shape fitting produced a newly calculated 28-tooth H5 and pose-corrected GLB from original public five-photo inferred masks, 28/28 watertight named teeth; general-patient accuracy untested.
+   - **18C3D NEXT:** five-view projection and photograph correspondence QA, crown geometry/orientation/occlusion review; no invented clinical accuracy.
    - **18C4:** remove demo-only presence/reference assumptions, guard missing teeth, and benchmark on legally authorized unseen cases (never automatically commit patient data). Only then consider a secure clinician-facing backend.
 4. **18D — Controlled BracketMotion integration:** create authenticated,
    explicit-consent processing and ephemeral result handling; translate
