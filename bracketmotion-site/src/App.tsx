@@ -3941,9 +3941,107 @@ function RoutedPage() {
   return <NotFoundPage />;
 }
 
+function ResearchCorrectionReview() {
+  const [modelUrl, setModelUrl] = useState<string | null>(null);
+  const [modelName, setModelName] = useState("");
+  const [fit, setFit] = useState<PhotoMatchState>(() => ({
+    ...emptyPhotoMatch(), source: "five_intraoral_photos",
+  }));
+  const [review, setReview] = useState("Not reviewed");
+  const [notes, setNotes] = useState("");
+  const [startedAt, setStartedAt] = useState(0);
+  useEffect(() => () => { if (modelUrl) URL.revokeObjectURL(modelUrl); }, [modelUrl]);
+
+  const photos = useMemo(() => (
+    ["upperOcclusal", "lowerOcclusal", "leftBuccal", "rightBuccal", "frontal"]
+      .map((key, index) => ({
+        key,
+        title: key.replace(/([A-Z])/g, " $1"),
+        previewUrl: "https://raw.githubusercontent.com/SJTUzhou/3D-Teeth-Reconstruction-from-Five-Intra-oral-Images/4754279119ae871579b31877b2b24a308c73fc6d/seg/valid/image/1-" + index + ".png",
+      }))
+  ), []);
+
+  const exportReview = () => {
+    if (!modelUrl) return;
+    const report = {
+      research_only: true, public_case: 1, model_file: modelName,
+      elapsed_seconds: Math.round((performance.now() - startedAt) / 1000),
+      corrected_teeth: Object.keys(fit.offsets).length,
+      corrections_native_units_unverified: fit.offsets,
+      clinician_assessment: review, notes,
+      clinical_validation: "NOT_ESTABLISHED",
+    };
+    const objectUrl = URL.createObjectURL(new Blob(
+      [JSON.stringify(report, null, 2)], { type: "application/json" },
+    ));
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = "bracketmotion-case1-correction-review.json";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  };
+
+  return (
+    <main className="case-workflow-page">
+      <section className="case-section">
+        <h1>Case 1 · clinician correction research</h1>
+        <p>Development-only test. Select the extracted public-case GLB from v111.
+          Edits stay in this browser and are never uploaded to Supabase.</p>
+        <label>Public research GLB{" "}
+          <input type="file" accept=".glb,model/gltf-binary"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (!file || !file.name.toLowerCase().endsWith(".glb")) return;
+              setModelUrl(URL.createObjectURL(file));
+              setModelName(file.name);
+              setFit({ ...emptyPhotoMatch(), source: "five_intraoral_photos" });
+              setReview("Not reviewed");
+              setNotes("");
+              setStartedAt(performance.now());
+            }}
+          />
+        </label>
+        {modelUrl && (
+          <div>
+            <label>Clinician assessment{" "}
+              <select value={review} onChange={(event) => setReview(event.target.value)}>
+                <option>Not reviewed</option>
+                <option>Usable after corrections</option>
+                <option>Correction is too difficult</option>
+                <option>Incorrect anatomy or orientation</option>
+              </select>
+            </label>
+            <label>Correction notes{" "}
+              <textarea value={notes} onChange={(event) => setNotes(event.target.value)}
+                placeholder="Which teeth could or could not be corrected?" rows={2} />
+            </label>
+            <button type="button" className="app-quiet-button"
+              onClick={() => setFit({ ...emptyPhotoMatch(), source: "five_intraoral_photos" })}>
+              Reset all tooth edits
+            </button>
+            <button type="button" className="app-primary-action" onClick={exportReview}>
+              Export correction review
+            </button>
+          </div>
+        )}
+      </section>
+      {modelUrl && <Suspense fallback={<p>Loading correction workspace…</p>}>
+        <PhotoMatchWorkspace fit={fit} photos={photos} loading={false} error=""
+          mode="setup" modelUrl={modelUrl} researchReview
+          onPrepare={() => {}} onStartReference={() => {}}
+          onFitChange={setFit} onApprovalChange={() => {}}
+        />
+      </Suspense>}
+    </main>
+  );
+}
+
 function AppRoutes() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
 
+  if (import.meta.env.DEV && path === "/research-correction") {
+    return <ResearchCorrectionReview />;
+  }
   if (path === "/app") {
     return <ClinicalAppPage />;
   }

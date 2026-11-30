@@ -52,6 +52,7 @@ type Props = {
   showGingiva?: boolean;
   showBrackets?: boolean;
   showArchwire?: boolean;
+  modelUrl?: string; // Research-only local blob URL; normal product keeps its reference model
 };
 
 function isTooth(object: Object3D) {
@@ -79,7 +80,7 @@ function labelFor(object: Object3D | null) {
     .join(" ");
 }
 
-function cloneModel(source: Group) {
+function cloneModel(source: Group, researchModel = false) {
   const copy = source.clone(true);
 
   copy.traverse((object) => {
@@ -97,6 +98,21 @@ function cloneModel(source: Group) {
       object.material = object.material.map((material) => material.clone());
     } else {
       object.material = object.material.clone();
+    }
+
+    if (researchModel) {
+      // The original photo-derived GLB stores tooth vertices in arch coordinates.
+      // Center only each tooth's OWN geometry; otherwise rotation swings it
+      // around the world's origin instead of the crown.
+      object.geometry.computeBoundingBox();
+      const box = object.geometry.boundingBox;
+      if (!box || box.isEmpty()) throw new Error("Research tooth has no finite crown bounds");
+      const center = box.getCenter(new Vector3());
+      const extent = box.getSize(new Vector3());
+      object.geometry = object.geometry.clone();
+      object.geometry.translate(-center.x, -center.y, -center.z);
+      object.position.add(center.multiply(object.scale).applyQuaternion(object.quaternion));
+      object.userData.bmCorrectionLimit = Math.max(extent.x, extent.y, extent.z) * 0.4;
     }
 
     object.userData.bmBase = {
@@ -232,6 +248,7 @@ function ViewerControls({
   viewNonce,
   onToothEdit,
   readOnly = false,
+  researchModel = false,
 }: {
   model: Group;
   selected: Object3D | null;
@@ -240,6 +257,7 @@ function ViewerControls({
   viewNonce: number;
   onToothEdit?: (fdi: string, edit: PhotoToothOffset) => void;
   readOnly?: boolean;
+  researchModel?: boolean;
 }) {
   const { camera, gl, scene } = useThree();
   const orbitRef = useRef<OrbitControls | null>(null);
@@ -297,10 +315,6 @@ function ViewerControls({
     const onObjectChange = () => {
       const current = selectedRef.current;
       if (!current || !isTooth(current)) return;
-      current.userData.bmTarget = {
-        position: current.position.clone(),
-        quaternion: current.quaternion.clone(),
-      } satisfies StoredTransform;
       const fdi = fdiForToothId(String(current.userData.structureId || current.name || ""));
       const base = current.userData.bmBase as StoredTransform | undefined;
       if (fdi && base && editRef.current) {
@@ -309,10 +323,23 @@ function ViewerControls({
           base.quaternion.clone().invert().multiply(current.quaternion), "XYZ",
         );
         const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
-        editRef.current(fdi, {
-          position: [clamp(shift.x, 0.24), clamp(shift.y, 0.24), clamp(shift.z, 0.24)],
-          rotation: [clamp(localRotation.x, 0.32), clamp(localRotation.y, 0.32), clamp(localRotation.z, 0.32)],
-        });
+        const limit = researchModel
+          ? Number(current.userData.bmCorrectionLimit) || 0.24 : 0.24;
+        const edit: PhotoToothOffset = {
+          position: [clamp(shift.x, limit), clamp(shift.y, limit), clamp(shift.z, limit)],
+          rotation: [clamp(localRotation.x, researchModel ? 0.55 : 0.32),
+            clamp(localRotation.y, researchModel ? 0.55 : 0.32),
+            clamp(localRotation.z, researchModel ? 0.55 : 0.32)],
+        };
+        current.position.copy(base.position).add(new Vector3(...edit.position));
+        current.quaternion.copy(base.quaternion).multiply(
+          new Quaternion().setFromEuler(new Euler(...edit.rotation)),
+        );
+        current.userData.bmTarget = {
+          position: current.position.clone(),
+          quaternion: current.quaternion.clone(),
+        } satisfies StoredTransform;
+        editRef.current(fdi, edit);
       }
     };
 
@@ -331,7 +358,7 @@ function ViewerControls({
       transformRef.current = null;
       orbitRef.current = null;
     };
-  }, [bounds.center, bounds.radius, camera, gl.domElement, scene]);
+  }, [bounds.center, bounds.radius, camera, gl.domElement, scene, researchModel]);
 
   useEffect(() => {
     const orbit = orbitRef.current;
@@ -460,6 +487,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
   function ClinicalViewer({
     onSelectionChange, photoFit, onPhotoToothEdit, selectedFdi, onSelectFdi,
     readOnly = false, showGingiva = true, showBrackets = false, showArchwire = false,
+    modelUrl,
   }, ref) {
     const [model, setModel] = useState<Group | null>(null);
     const [selected, setSelected] = useState<Object3D | null>(null);
@@ -469,6 +497,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
     const [animationNonce, setAnimationNonce] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const researchModel = Boolean(modelUrl);
 
     useEffect(() => {
       let cancelled = false;
@@ -477,16 +506,27 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
       async function loadModel() {
         setLoading(true);
         setError(null);
+        setSelected(null);
 
         try {
-          const response = await fetch(MODEL_URL);
+          const response = await fetch(modelUrl || MODEL_URL);
           if (!response.ok) {
             throw new Error(`Model request failed with HTTP ${response.status}.`);
           }
 
           const data = await response.arrayBuffer();
           const gltf = await new GLTFLoader().parseAsync(data, "");
-          loaded = cloneModel(gltf.scene);
+          loaded = cloneModel(gltf.scene, researchModel);
+          if (researchModel) {
+            const fdis = new Set<string>();
+            loaded.traverse((item) => {
+              if (item instanceof Mesh) {
+                const fdi = fdiForToothId(String(item.userData.structureId || item.name || ""));
+                if (fdi) fdis.add(fdi);
+              }
+            });
+            if (fdis.size !== 28) throw new Error("Research GLB must contain 28 identifiable FDI teeth");
+          }
 
           if (cancelled) {
             disposeModel(loaded);
@@ -511,7 +551,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
         cancelled = true;
         if (loaded) disposeModel(loaded);
       };
-    }, []);
+    }, [modelUrl, researchModel]);
 
     useEffect(() => {
       if (!model) return;
@@ -642,6 +682,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
                 viewNonce={viewNonce}
                 onToothEdit={photoFit && !readOnly ? onPhotoToothEdit : undefined}
                 readOnly={readOnly}
+                researchModel={researchModel}
               />
               {!photoFit && <MovementAnimator selected={selected} animationNonce={animationNonce} />}
             </Canvas>
@@ -700,14 +741,18 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
             </div>
             )}
 
-            <a
-              className="clinical-viewer__credit"
-              href="https://github.com/organui/teeth-3d"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Generic dental reference: BodyParts3D / DBCLS · CC BY-SA 2.1 JP · adapted by OrganUI
-            </a>
+            {researchModel ? (
+              <a className="clinical-viewer__credit"
+                href="https://github.com/SJTUzhou/3D-Teeth-Reconstruction-from-Five-Intra-oral-Images"
+                target="_blank" rel="noreferrer">
+                Public research approximation · SJTU five-photo model · clinician correction required
+              </a>
+            ) : (
+              <a className="clinical-viewer__credit"
+                href="https://github.com/organui/teeth-3d" target="_blank" rel="noreferrer">
+                Generic dental reference: BodyParts3D / DBCLS · CC BY-SA 2.1 JP · adapted by OrganUI
+              </a>
+            )}
 
           </>
         )}

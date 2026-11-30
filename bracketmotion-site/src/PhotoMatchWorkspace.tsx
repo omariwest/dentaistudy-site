@@ -10,6 +10,7 @@ type PhotoReference = { key: string; title: string; previewUrl: string };
 export default function PhotoMatchWorkspace({
   fit, photos, loading, error, mode,
   onPrepare, onStartReference, onFitChange, onApprovalChange,
+  modelUrl, researchReview = false,
 }: {
   fit: PhotoMatchState | null;
   photos: PhotoReference[];
@@ -20,12 +21,14 @@ export default function PhotoMatchWorkspace({
   onStartReference: () => void;
   onFitChange: (next: PhotoMatchState) => void;
   onApprovalChange: (approved: boolean) => void;
+  modelUrl?: string;
+  researchReview?: boolean;
 }) {
   const referenceFit = useMemo(() => emptyPhotoMatch(), []);
   const [selectedFdi, setSelectedFdi] = useState<string | null>(null);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [confirmReplacement, setConfirmReplacement] = useState(false);
-  const [showGingiva, setShowGingiva] = useState(true);
+  const [showGingiva, setShowGingiva] = useState(!researchReview);
   const [showBrackets, setShowBrackets] = useState(false);
   const [showArchwire, setShowArchwire] = useState(false);
   const isStages = mode === "stages";
@@ -69,7 +72,7 @@ export default function PhotoMatchWorkspace({
           <h2>{isStages ? "Mechanics" : "3D Setup"}</h2>
         </div>
         <div className="photo-match__header-actions">
-          {!isStages && (
+          {!isStages && !researchReview && (
             <button type="button" className="app-primary-action" disabled={loading || photos.length !== 5}
               aria-busy={loading} onClick={fit ? () => setConfirmReplacement(true) : onPrepare}>
               {loading ? "Matching photographs…" :
@@ -101,7 +104,7 @@ export default function PhotoMatchWorkspace({
       <div className="photo-match__studio">
         <aside className="photo-match__reference" aria-label="Five intraoral reference photographs">
           <div className="photo-match__rail-title">
-            <strong>Patient photographs</strong>
+            <strong>{researchReview ? "Public research photographs" : "Patient photographs"}</strong>
             <span>{photos.length} / 5</span>
           </div>
           <div className="photo-match__photo-list">
@@ -121,6 +124,7 @@ export default function PhotoMatchWorkspace({
           <div className="photo-match__model">
             <ClinicalViewer
               photoFit={displayFit}
+              modelUrl={modelUrl}
               selectedFdi={selectedFdi}
               onSelectFdi={setSelectedFdi}
               readOnly={!fit || isStages}
@@ -145,14 +149,14 @@ export default function PhotoMatchWorkspace({
               onChange={(value) => setSelectedFdi(value === "Choose tooth" ? null : value)}
             />
           </label>
-          <div className="photo-match__layer-settings">
+          {!researchReview && <div className="photo-match__layer-settings">
             <label><input type="checkbox" checked={showGingiva}
               onChange={(event) => setShowGingiva(event.target.checked)} /> Gingiva</label>
             <label><input type="checkbox" checked={showBrackets}
               onChange={(event) => setShowBrackets(event.target.checked)} /> Brackets</label>
             <label><input type="checkbox" checked={showArchwire}
               onChange={(event) => setShowArchwire(event.target.checked)} /> Archwire</label>
-          </div>
+          </div>}
           {selectedFdi && (
             <div className="photo-match__selected">
               <strong>Tooth {selectedFdi}</strong>
@@ -198,7 +202,7 @@ export default function PhotoMatchWorkspace({
               </details>
             </>
           )}
-          {!isStages && fit && (
+          {!isStages && fit && !researchReview && (
             <div className="photo-match__approval">
               <label>
                 <input type="checkbox" checked={reviewConfirmed}

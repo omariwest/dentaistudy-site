@@ -8,9 +8,24 @@ on:
       - bracketmotion-site/reconstruction/verify_saved_cases.py
       - bracketmotion-site/reconstruction/source_contract.py
       - bracketmotion-site/reconstruction/test_source_contract.py
+      - bracketmotion-site/src/ClinicalViewer.tsx
+      - bracketmotion-site/src/PhotoMatchWorkspace.tsx
+      - bracketmotion-site/src/App.tsx
 permissions:
   contents: read
 jobs:
+  correction-viewer-types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install existing viewer dependencies without writing a lockfile
+        run: cd bracketmotion-site && npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Validate existing V1 contracts and TypeScript
+        run: cd bracketmotion-site && npm run validate:v1 && ./node_modules/.bin/tsc -b
   research-demo-geometry:
     runs-on: ubuntu-latest
     timeout-minutes: 40
