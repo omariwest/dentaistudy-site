@@ -89,6 +89,7 @@ def main():
     ap.add_argument("--stage3-maxiter", type=int, default=0, help="Bounded original tooth shape M-step; requires stage-2")
     ap.add_argument("--fitted-h5", type=Path, help="Newly computed research H5; only with stage-3 enabled")
     ap.add_argument("--original-contours-out", type=Path, help="Optional original optimizer P_pred coordinates (public case only)")
+    ap.add_argument("--pose-shape-cycles", type=int, choices=(0, 1, 2), default=0, help="Extra original alternating pose/shape E/M cycles after baseline; 0 keeps previously verified output")
     args = ap.parse_args()
     if args.stage0_maxiter not in (0, 2, 3, 4, 5, 15):
         ap.error("--stage0-maxiter must be 0, 2-5, or the bounded 15-iteration research probe")
@@ -102,6 +103,8 @@ def main():
         ap.error("--stage3-maxiter requires stage-2 tooth-pose optimization")
     if args.original_contours_out and not args.stage3_maxiter:
         ap.error("--original-contours-out requires a newly fitted stage-3 model")
+    if args.pose_shape_cycles and not args.stage3_maxiter:
+        ap.error("--pose-shape-cycles requires Stage-3 photo fitting")
 
     upstream = args.upstream.resolve()
     if not (upstream / "emopt5views.py").is_file():
@@ -335,6 +338,64 @@ def main():
         shape_m_loss = float(em.loss_maximization_step)
         em.expectation_step_5Views(stage=3, verbose=False)
         shape_loss_after = float(em.get_e_loss())
+        pose_shape_probe = None
+        if args.pose_shape_cycles:
+            # The pinned author's run_emopt alternates rotation, scale,
+            # shape, translation, then a Stage-3 E-step (main.py).
+            # Keep the selected three-pass camera INITIALIZATION unchanged;
+            # original pose/shape M-steps may also jointly refine cameras.
+            baseline_cycle_loss = shape_loss_after
+            best_cycle_e = baseline_cycle_loss
+            best_cycle_state = {
+                key: value.copy() for key, value in em.get_current_e_step_result().items()
+            }
+            cycle_records = []
+            for cycle in range(args.pose_shape_cycles):
+                for stage, step in ((2, 2), (2, 3), (3, -1), (2, 1)):
+                    em.maximization_step_5Views(
+                        stage=stage, step=step,
+                        maxiter=(args.stage3_maxiter if stage == 3 else args.stage2_maxiter),
+                        verbose=False,
+                    )
+                em.expectation_step_5Views(stage=3, verbose=False)
+                candidate_e = float(em.get_e_loss())
+                valid_geometry = (
+                    em.X_trans.shape == (28, POINTS_PER_TOOTH, 3)
+                    and np.isfinite(em.X_trans).all()
+                    and np.isfinite(em.featureVec).all()
+                    and np.isfinite(em.scales).all()
+                    and np.all(em.scales > 0)
+                )
+                if not np.isfinite(candidate_e) or not valid_geometry:
+                    raise ValueError("Original alternating E/M produced invalid model geometry/loss")
+                accepted = bool(candidate_e < best_cycle_e - 1e-9)
+                cycle_records.append({
+                    "cycle": cycle + 1,
+                    "candidate_e_loss": candidate_e,
+                    "accepted_for_lower_e_loss": accepted,
+                })
+                if not accepted:
+                    em.load_e_step_result_from_dict(best_cycle_state)
+                    em.expectation_step_5Views(stage=3, verbose=False)
+                    break
+                best_cycle_e = candidate_e
+                best_cycle_state = {
+                    key: value.copy() for key, value in em.get_current_e_step_result().items()
+                }
+            em.load_e_step_result_from_dict(best_cycle_state)
+            em.expectation_step_5Views(stage=3, verbose=False)
+            shape_loss_after = float(em.get_e_loss())
+            pose_shape_probe = {
+                "requested_additional_cycles": args.pose_shape_cycles,
+                "attempted_cycles": cycle_records,
+                "accepted_cycles": sum(int(item["accepted_for_lower_e_loss"]) for item in cycle_records),
+                "baseline_e_loss": baseline_cycle_loss,
+                "selected_e_loss": shape_loss_after,
+                "authors_original_order": "rotation_scale_shape_translation_then_E",
+                "camera_initialization": "selected_three_pass_stage0",
+                "camera_during_joint_optimization": "may_change_as_in_original_M_step",
+                "fidelity_selection": "PENDING_five_photo_comparison",
+            }
         coef = em.featureVec.copy()
         shape_delta = np.max(
             np.linalg.norm(em.X_trans - pose_only, axis=2), axis=1
@@ -400,6 +461,7 @@ def main():
             "geometry_units": "unknown_upstream_native",
             "independent_clinical_accuracy": "not_assessed",
             "convergence": "not_established_bounded_m_step",
+            "pose_shape_cycle_probe": pose_shape_probe,
             "original_visible_contours": "saved_five_views" if args.original_contours_out else "not_requested",
         }
 
