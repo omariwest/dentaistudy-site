@@ -1,6 +1,6 @@
 # Task 18 — five-photograph dental reconstruction
 
-**Status: Research 18B–18C3C generated real public-five-photo tooth geometry; 18C3D–E measured visual fidelity and isolated the primary mismatch in the ORIGINAL optimizer contours, NOT GLB export.** Photo-fidelity gate remains HELD; original source direct P_pred right buccal F1(4px) ~0.181 vs public inferred edge. No patient reconstruction accuracy, clinical approval, live app or deployment.
+**Status: Research 18C3F increased the original optimizer iteration budget (3/5/5→15/20/20) and improved five-view original P_pred F1(4px) for the public case, but photo-fidelity remains ON HOLD due to buccal/posterior mismatch.** Original full E/M loops and grid searches have NOT been replicated. No patient reconstruction accuracy, clinical approval, live app or deployment.
 
 ## Source and permitted reuse
 
@@ -206,6 +206,23 @@ and EM optimization runtime. The general-patient inference gate remains closed.
 - The same published five input photographs were used to optimize and evaluate. Original source mean-to-inferred contour distance in the **right buccal view is ~15.1px**, F1(4px) **0.1811**, so **the principal mismatch precedes the GLB exporter**. Root cause may include short/locally suboptimal camera/pose/shape fitting, edge segmentation or source model limitations. No unseen-patient/generalization claim.
 - Archive `task18c3e-upstream-contour-diagnosis`, artifact **15398505262**, expires **3 December 2026**, stores source visible contours, measured QA JSON and green-source-vs-cyan-edge overlays alongside red-GLB overlays.
 - **Next controlled experiment:** improve only the ORIGINAL staged optimizer's bounded iteration budget, then rerun the same five photos and compare all five original `P_pred` edges. If fidelity remains poor, investigate the upstream camera initialization/grid search and segmentation evidence. Do not add a replacement model, alter the GLB renderer, or advance 18C4/18D/18E.
+
+## Stage 18C3F — original optimizer extended SLSQP inner-iteration benchmark (1 December 2026)
+
+**Research experiment completed; photo-fidelity still HOLD:** [GitHub Actions run 46459907376](https://github.com/omariwest/dentaistudy-site/actions/runs/46459907376). Only the existing research script's allowed inner optimizer caps and isolated workflow flags changed from stage 0/2/3 **3/5/5 → 15/20/20**, with the original `EMOpt5Views`, same five public case-0 photos and previously verified shape priors. Original direct P_pred F1 (4px) improved in all five views:
+
+| Public original view | v105 one-pass, original P_pred F1 | v106 longer-inner-iteration P_pred F1 |
+|---|---:|---:|
+| Upper occlusal | 0.41759 | 0.45824 |
+| Lower occlusal | 0.50392 | 0.59149 |
+| Left buccal | 0.24994 | 0.36585 |
+| Right buccal | 0.18110 | 0.22917 |
+| Frontal | 0.31592 | 0.40749 |
+
+- Fitted E objective **62.35350→59.58445** and new GLB still contains **28 independently named watertight teeth**, mesh regression PASS. However **right-buccal original contour mean distance worsened from 15.117px to 16.168px**; lateral/posterior photo fidelity remains poor, so longer SLSQP alone is not enough.
+- The original boundary segmentation itself agrees strongly with the authors' public manually annotated edges in 18C1 (**right 0.95893; left 0.98556** for 4px tolerance) on this same case; this comparison has possible training overlap and is not clinical validation.
+- The pinned upstream `main.py` runs three camera/relative-jaw initialization grid searches and **repeated original EM outer stages** (10 camera, 5 row scale, 10 alternating tooth-rotation, scale, shape, translation loops). The BracketMotion research runner still uses only **one outer pass**. Next: test a few **rollback-safe** original camera E/M passes under the same five-photo metrics, then consider the full initialization search only if justified. Do not create a second 3D engine, replace the GLB or start clinical backend integration.
+- Research artifact `task18c3f-extended-original-optimizer-public-benchmark`, ID **15398536199**, has source masks/contours, GLB, all overlays, metric JSON and H5 (3-day retention). **Do not claim clinical accuracy or generalization.**
 
 ## Stage gates (one small reviewed step at a time)
 
