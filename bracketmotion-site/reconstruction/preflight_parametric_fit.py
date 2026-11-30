@@ -1,9 +1,9 @@
-"""Task 18C2: execute the ORIGINAL SJTU five-view optimizer's initial fit step.
+"""Task 18C3: test the ORIGINAL SJTU five-view optimizer in bounded stages.
 
 This research-only probe consumes edge masks independently inferred from the
 public SJTU photos. It loads statistical teeth priors and attempts the actual
-EMOpt5Views initialization + initial expectation step. NO saved demo H5
-is read, and no fake reconstructed result is produced on failure.
+EMOpt5Views initialization, camera fitting and optional per-tooth pose M-steps.
+NO saved demo H5 is read, and no fake reconstructed result is produced on failure.
 
 This is an optimizer feasibility check, not a complete patient reconstruction.
 """
@@ -83,10 +83,13 @@ def main():
     ap.add_argument("--masks", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--case", type=int, choices=(0, 1), default=0)
-    ap.add_argument("--stage0-maxiter", type=int, default=0, help="Bounded stage-0 camera M-step; 0 retains the original E-step-only preflight")
+    ap.add_argument("--stage0-maxiter", type=int, default=0, help="Bounded stage-0 camera M-step; 0 retains E-step-only preflight")
+    ap.add_argument("--stage2-maxiter", type=int, default=0, help="Bounded stage-1/2 tooth pose M-steps; 0 keeps 18C3A behavior")
     args = ap.parse_args()
     if args.stage0_maxiter not in (0, 2, 3, 4, 5):
         ap.error("--stage0-maxiter must be 0 (original preflight), or 2-5")
+    if args.stage2_maxiter not in (0, 2, 3, 4, 5) or (args.stage2_maxiter and not args.stage0_maxiter):
+        ap.error("--stage2-maxiter requires stage-0 fitting and must be 2-5")
 
     upstream = args.upstream.resolve()
     if not (upstream / "emopt5views.py").is_file():
@@ -161,6 +164,121 @@ def main():
             "shape_optimization": "not_run",
         }
 
+    stage2 = None
+    if args.stage2_maxiter:
+        # Follow the original stage order. Try one bounded row-scale proposal first,
+        # reverting it if the five-view objective gets worse.
+        stage0_state = {
+            key: value.copy() for key, value in em.get_current_e_step_result().items()
+        }
+        row_loss_before = float(em.get_e_loss())
+        em.maximization_step_5Views(stage=1, step=-1, maxiter=args.stage2_maxiter, verbose=False)
+        row_m_loss = float(em.loss_maximization_step)
+        em.expectation_step_5Views(stage=1, verbose=False)
+        row_e_loss = float(em.get_e_loss())
+        if not np.isfinite([row_m_loss, row_e_loss]).all():
+            raise ValueError("Stage-1 arch scaling returned nonfinite losses")
+        row_accepted = bool(row_e_loss < row_loss_before and np.all(em.rowScaleXZ > 0))
+        if row_accepted:
+            em.anistropicRowScale2ScalesAndTransVecs()
+        else:
+            em.load_e_step_result_from_dict(stage0_state)
+        em.expectation_step_5Views(stage=2, verbose=False)
+
+        # A changed camera cannot count as tooth fitting. Use the stage-2
+        # pre-pose point cloud and 28 FDI tooth states as the comparison.
+        pose_start = em.X_trans.copy()
+        pose_initial_loss = float(em.get_e_loss())
+        best_state = {
+            key: value.copy() for key, value in em.get_current_e_step_result().items()
+        }
+        best_e_loss = pose_initial_loss
+        step_reports = []
+        for step, name in ((1, "translation"), (2, "rotation"), (3, "scale")):
+            em.maximization_step_5Views(
+                stage=2, step=step, maxiter=args.stage2_maxiter, verbose=False
+            )
+            proposed_m_loss = float(em.loss_maximization_step)
+            em.expectation_step_5Views(stage=2, verbose=False)
+            proposed_e_loss = float(em.get_e_loss())
+            if not np.isfinite([proposed_m_loss, proposed_e_loss]).all():
+                raise ValueError(f"Stage-2 {name} M-step returned nonfinite losses")
+            if not np.isfinite(em.X_trans).all():
+                raise ValueError(f"Stage-2 {name} produced nonfinite tooth coordinates")
+            proposed_state = em.get_current_e_step_result()
+            valid_scales = bool(np.all(proposed_state["np_scales"] > 0))
+            accepted = bool(valid_scales and proposed_e_loss < best_e_loss)
+            step_reports.append({
+                "step": step,
+                "parameter_group": name,
+                "maxiter": args.stage2_maxiter,
+                "m_loss": proposed_m_loss,
+                "e_loss": proposed_e_loss,
+                "accepted_for_lower_e_loss": accepted,
+                "positive_tooth_scales": valid_scales,
+            })
+            if accepted:
+                best_e_loss = proposed_e_loss
+                best_state = {key: value.copy() for key, value in proposed_state.items()}
+            else:
+                em.load_e_step_result_from_dict(best_state)
+                em.expectation_step_5Views(stage=2, verbose=False)
+
+        # Resolve accepted pose once from the actual original 3D transform.
+        em.load_e_step_result_from_dict(best_state)
+        em.expectation_step_5Views(stage=2, verbose=False)
+        centroid_before = pose_start.mean(axis=1)
+        centroid_after = em.X_trans.mean(axis=1)
+        centroids_moved = np.linalg.norm(centroid_after - centroid_before, axis=1)
+        point_changes = np.max(np.linalg.norm(em.X_trans - pose_start, axis=2), axis=1)
+        rotations = np.linalg.norm(em.rotVecXYZs, axis=1)
+        scale_changes = np.abs(em.scales - 1.0)
+        if em.X_trans.shape != (28, POINTS_PER_TOOTH, 3):
+            raise ValueError(f"Unexpected optimized 3D tooth array shape {em.X_trans.shape}")
+        if not np.isfinite(
+            np.concatenate([centroids_moved, point_changes, rotations, scale_changes])
+        ).all():
+            raise ValueError("Optimized tooth-pose measurements are invalid")
+        if not np.allclose(em.featureVec, 0.0, atol=1e-9):
+            raise ValueError("Shape coefficients unexpectedly changed in pose-only task")
+        moved_count = int(np.count_nonzero(point_changes > 1e-5))
+        if moved_count < 1 or best_e_loss >= pose_initial_loss:
+            raise ValueError(
+                "Original bounded pose optimization did not produce an accepted "
+                "FDI-tooth movement with improved five-view loss"
+            )
+        stage2 = {
+            "stage1": {
+                "bounded_maxiter": args.stage2_maxiter,
+                "m_loss": row_m_loss,
+                "e_loss_before": row_loss_before,
+                "e_loss_after_proposal": row_e_loss,
+                "accepted": row_accepted,
+            },
+            "stage2": {
+                "bounded_maxiter_per_step": args.stage2_maxiter,
+                "e_loss_before": pose_initial_loss,
+                "e_loss_after": best_e_loss,
+                "step_proposals": step_reports,
+                "changed_teeth": moved_count,
+                "largest_point_displacement_source_units": float(point_changes.max()),
+                "largest_centroid_displacement_source_units": float(centroids_moved.max()),
+                "shape_deformation": "not_run",
+                "geometry_export": "not_run",
+                "distance_units": "upstream_native_uncalibrated",
+                "teeth_by_fdi": [
+                    {
+                        "fdi": str(fdi),
+                        "max_point_change": float(point_changes[i]),
+                        "centroid_displacement": float(centroids_moved[i]),
+                        "rotation_vector_radians": float(rotations[i]),
+                        "scale_deviation_from_one": float(scale_changes[i]),
+                    }
+                    for i, fdi in enumerate(FDI_ORDER)
+                ],
+            },
+        }
+
     report = {
         "stage": "18C2_original_optimizer_initial_expectation_only",
         "source_commit": UPSTREAM_COMMIT,
@@ -180,6 +298,9 @@ def main():
     if stage0 is not None:
         report["stage"] = "18C3A_original_bounded_stage0_camera_optimization"
         report["stage0_probe"] = stage0
+    if stage2 is not None:
+        report["stage"] = "18C3B_original_bounded_fdi_tooth_pose_optimization"
+        report["stage2_probe"] = stage2
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({
@@ -188,6 +309,8 @@ def main():
         "elapsed_seconds": report["elapsed_seconds"],
         "FULL_3D_RECONSTRUCTION": "NOT_YET_RUN",
         "stage0_camera_optimization": "PASSED" if stage0 is not None else "NOT_RUN",
+        "stage2_tooth_pose_optimization": "PASSED" if stage2 is not None else "NOT_RUN",
+        "changed_fdi_teeth": stage2["stage2"]["changed_teeth"] if stage2 is not None else 0,
     }))
 
 

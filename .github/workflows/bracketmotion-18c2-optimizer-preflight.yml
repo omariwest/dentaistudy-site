@@ -1,4 +1,4 @@
-name: BracketMotion 18C3A bounded stage-0 optimizer probe
+name: BracketMotion 18C3B bounded FDI tooth-pose optimizer
 on:
   push:
     branches: [bracketmotion]
@@ -55,21 +55,22 @@ jobs:
           python bracketmotion-site/reconstruction/evaluate_public_boundaries.py \
             --upstream "$RUNNER_TEMP/sjtu-five-photo" \
             --out "$RUNNER_TEMP/public-boundaries"
-      - name: Execute original E-step and bounded stage-0 camera M-step
+      - name: Execute bounded original stage-0 and stage-1/2 FDI tooth pose M-steps
         shell: bash
         run: |
           set -euo pipefail
           python bracketmotion-site/reconstruction/preflight_parametric_fit.py \
             --upstream "$RUNNER_TEMP/sjtu-five-photo" \
             --masks "$RUNNER_TEMP/public-boundaries" \
-            --out "$RUNNER_TEMP/parametric-stage0.json" \
+            --out "$RUNNER_TEMP/parametric-stage2.json" \
             --case 0 \
-            --stage0-maxiter 3
-      - name: Archive research-only stage-0 diagnostic
+            --stage0-maxiter 3 \
+            --stage2-maxiter 5
+      - name: Archive research-only FDI tooth-pose diagnostic
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: task18c3a-public-stage0-report
-          path: ${{ runner.temp }}/parametric-stage0.json
+          name: task18c3b-public-tooth-pose-report
+          path: ${{ runner.temp }}/parametric-stage2.json
           if-no-files-found: ignore
           retention-days: 3
