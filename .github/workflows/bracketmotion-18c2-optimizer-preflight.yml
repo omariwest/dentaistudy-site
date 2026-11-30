@@ -1,4 +1,4 @@
-name: BracketMotion 18C3I original alternating pose-shape EM research
+name: BracketMotion preferred 3-pass camera EM research QA
 on:
   push:
     branches: [bracketmotion]
@@ -70,7 +70,6 @@ jobs:
             --stage0-passes 3 \
             --stage2-maxiter 20 \
             --stage3-maxiter 20 \
-            --pose-shape-cycles 2 \
             --fitted-h5 "$RUNNER_TEMP/NEW-photo-fit-case0.h5" \
             --original-contours-out "$RUNNER_TEMP/UPSTREAM-original-P-pred-case0.npz"
       - name: Export newly fitted FDI teeth to individual GLB nodes and verify geometry
@@ -100,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bracketmotion-18c3i-alternating-pose-shape-research
+          name: bracketmotion-preferred-3pass-v109-regression
           path: |
             ${{ runner.temp }}/parametric-stage3.json
             ${{ runner.temp }}/NEW-photo-fit-case0.h5
