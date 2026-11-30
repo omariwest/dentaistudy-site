@@ -11,6 +11,7 @@ on:
       - bracketmotion-site/src/ClinicalViewer.tsx
       - bracketmotion-site/src/PhotoMatchWorkspace.tsx
       - bracketmotion-site/src/App.tsx
+      - bracketmotion-site/tsconfig.app.json
 permissions:
   contents: read
 jobs:
