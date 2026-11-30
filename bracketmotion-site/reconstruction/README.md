@@ -1,0 +1,131 @@
+# Task 18 — five-photograph dental reconstruction
+
+**Status: 18A (source inspection + research-output adapter). Not yet a running
+five-photo inference service.** No UI changes, Vercel deployment, or production
+database changes are part of this stage.
+
+## Source and permitted reuse
+
+- Original work: Yizhou Chen, Shuojie Gao, Puxun Tu, Xiaojun Chen,
+  *Automatic 3D Teeth Reconstruction from Five Intra-oral Photos Using
+  Parametric Teeth Model*, IEEE TVCG (2023), DOI: 10.1109/TVCG.2023.3277914.
+- Source: https://github.com/SJTUzhou/3D-Teeth-Reconstruction-from-Five-Intra-oral-Images
+- **Pinned commit:** `4754279119ae871579b31877b2b24a308c73fc6d`
+  (do not follow moving `main` in a repeatability test).
+- License: MIT; retain the supplied copyright/license notice. Model training
+  images, patient data and third-party assets need separate authorization.
+
+The upstream source provides: five-view boundary segmentation network/weights,
+28-tooth statistical shape priors, a five-camera parametric optimization
+implementation, saved results for research cases `0` and `1`, and example
+input photos. It does **not** provide a drop-in production API for arbitrary
+patients or a validated clinical accuracy claim. Its README explicitly
+describes its supplied boundary model as not accurate enough.
+
+## Current reproducible contract
+
+The active BracketMotion photo keys and upstream PHOTO enum are **not ordered
+the same way**. `source_contract.py` maps them deliberately:
+
+| Upstream PHOTO enum | BracketMotion photo slot |
+|---|---|
+| 0 UPPER | `upperOcclusal` |
+| 1 LOWER | `lowerOcclusal` |
+| 2 LEFT | `leftBuccal` |
+| 3 RIGHT | `rightBuccal` |
+| 4 FRONTAL | `frontal` |
+
+Only the five intraoral images belong to this geometry contract. Facial
+photographs and radiographs remain part of the diagnosis workflow; do not
+silently mix them into this five-view reconstruction algorithm.
+
+The research HDF5 artifact is `EMOPT/UPPER_PRED` and `EMOPT/LOWER_PRED`.
+The published demo uses **14 teeth per arch, each represented by 1,500
+surface points**, ordered by FDI `11–17,21–27` and `31–37,41–47`.
+`export_emopt.py` validates both arrays and converts them into a **single
+GLB containing 28 separately named tooth nodes**, plus a JSON manifest with
+their exact FDIs, counts, source commit, and explicit unvalidated status.
+
+GLB node names match BracketMotion's current `ClinicalViewer` tooth ID
+convention (for example, `upper-right-central-incisor`). That agreement is
+only a *data contract*; this stage **does not** switch ClinicalViewer to the
+new model, change its camera axes, or assert the units match. The exported
+research teeth do not include periodontal structures or gingiva.
+
+## Research-only reproduction instructions
+
+This is intended for a separate machine/environment with sufficient CPU,
+memory, and permissions. Do not add these scientific dependencies to Vite,
+Vercel, the Supabase Edge Function, or the DentAIstudy project.
+
+```bash
+git clone https://github.com/SJTUzhou/3D-Teeth-Reconstruction-from-Five-Intra-oral-Images.git sjtu-five-photo
+git -C sjtu-five-photo checkout 4754279119ae871579b31877b2b24a308c73fc6d
+
+# Create an isolated Python environment compatible with your installed Open3D.
+# h5py, numpy, open3d, and trimesh are needed ONLY for this saved-H5 exporter.
+python -m pip install numpy h5py open3d trimesh
+
+# Run from the BracketMotion repository root; use saved upstream case 0 first.
+python bracketmotion-site/reconstruction/export_emopt.py \
+  --h5 sjtu-five-photo/demo/h5/demo-tag=0.h5 \
+  --glb /tmp/bracketmotion-demo-0.glb \
+  --manifest /tmp/bracketmotion-demo-0.json
+
+# Standard-library unit tests (no clinical images or scientific packages required).
+python -m unittest discover -s bracketmotion-site/reconstruction -p 'test_*.py'
+```
+
+The repository's full *photo-to-H5* optimizer has a different and much older
+environment (`tensorflow-gpu==2.6.0`, Keras 2.6, Open3D 0.16,
+Ray 2.0.1, NumPy 1.19.5, etc.). **Do not blindly pip-install this legacy
+list in the application environment.** The published `main.py` also defaults
+to tag `3` even though only demo tags `0` and `1` are included, uses a
+Windows-style path for the pretrained weights, and reads demo-only reference
+meshes when initializing its evaluation flow. These are actual portability
+and generalization blockers for Stage 18B, not hypothetical restrictions.
+
+The code and contract here have been checked against the upstream source,
+but **the exporter and unit tests have not been executed in a Python scientific
+runtime in this handoff**. Do not label the GLB adapter runtime-verified until
+the saved-case export is run and the file inspected in a 3D viewer.
+
+## Stage gates (one small reviewed step at a time)
+
+1. **18A — Research artifact/geometry contract:** pinned source, FDI labels,
+   five-photo naming contract, saved-H5 to individual tooth GLB exporter,
+   source license and regression tests. Code implemented; runtime proof pending.
+2. **18B — Reproduce genuine upstream cases:** establish a controlled
+   compatible Python environment, execute exporter against both bundled H5
+   files, verify 28 named meshes and visible crowns, inspect accuracy of
+   orientation and geometry. Record time and output size. **No new patient
+   photos.** Only proceed if actual outputs pass.
+3. **18C — General five-photo engine:** run segmentation and parametric
+   optimization on five arbitrary *authorized* photographs, remove demo-only
+   ground-truth/reference dependencies, repair Windows paths and legacy
+   library compatibility in an isolated reconstruction runtime. Measure
+   failures, runtimes and uncertainty on held-out test cases.
+4. **18D — Controlled BracketMotion integration:** create authenticated,
+   explicit-consent processing and ephemeral result handling; translate
+   model coordinates and 28 FDI tooth nodes into the existing clinician
+   editor. **Do not make the GitHub repository, public web bundle, or shared
+   DentAIstudy backend store patient images.** Preserve correction/approval
+   and the current approximate reference as a fallback until validation.
+5. **18E — Clinician QA and final preview:** independent cases with spacing,
+   crowding, missing teeth, rotations and mixed occlusions; inspect each
+   reconstructed crown against five views, test large/small screens, verify
+   license obligations, security/privacy, 3D editing and honest limitations.
+   Only after all gates: final Vercel preview and founder acceptance.
+
+Sketchfab brackets/wires/ligatures are **not** included in this stage:
+the founder has requested permission from the owner. Preserve the existing
+illustrative layers until licensed assets or independent geometry are ready.
+
+## Strict scope
+
+Do not claim a clinical digital impression, roots, calibrated dimensions,
+orthodontic forces, treatment-duration prediction, reliable automatic
+impaction or missing-tooth detection, or exact surface reconstruction solely
+from five views. Do not silently treat a demo H5 as a successful run of the
+five-photo inference pipeline. Original anonymized demo/test materials stay
+in their upstream repository; do not commit copies or patient output models.
