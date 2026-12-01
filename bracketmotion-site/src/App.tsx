@@ -4034,8 +4034,8 @@ function ResearchCorrectionReview() {
     <main className="case-workflow-page">
       <section className="case-section">
         <h1>Case 1 · clinician correction research</h1>
-        <p>Development-only test. Select the extracted public-case GLB from v111.
-          Edits stay in this browser and are never uploaded to Supabase.</p>
+        <p>Public-case research review. Select the extracted GLB from v111.
+          Corrections stay in your browser and are not uploaded to Supabase.</p>
         <label>Public research GLB{" "}
           <input type="file" accept=".glb,model/gltf-binary"
             onChange={(event) => {
@@ -4099,7 +4099,8 @@ function ResearchCorrectionReview() {
 function AppRoutes() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
 
-  if (import.meta.env.DEV && path === "/research-correction") {
+  if ((import.meta.env.DEV || import.meta.env.VITE_BM_RESEARCH_PREVIEW === "1") &&
+    path === "/research-correction") {
     return <ResearchCorrectionReview />;
   }
   if (path === "/app") {
