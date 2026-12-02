@@ -1188,7 +1188,7 @@ P2 is deliberately split into small gates so a long geometry task cannot be cut 
 - [x] Existing V1 validation + TypeScript passed in GitHub Actions run `46920145017`, job `correction-viewer-types`.
 - Code commit: `5235e3289041951008ef7cb9d78c113c3bfa3f0c`.
 
-#### P2.4 — Browser visual proof — PREVIEW READY / FOUNDER VISUAL ACCEPTANCE PENDING
+#### P2.4 — Browser visual proof — REJECTED BY FOUNDER (3 DECEMBER 2026)
 
 - Inspect the actual completed four-family system in the isolated BracketMotion preview.
 - Check frontal, right, left, upper and lower views with brackets + archwire on.
@@ -1196,8 +1196,8 @@ P2 is deliberately split into small gates so a long geometry task cannot be cut 
 - Confirm molars visually read as buccal tubes and canine/premolar forms remain distinct from incisors.
 - Make only targeted geometry/scale/orientation corrections discovered by the browser review; do not redesign the viewer.
 - [x] Exact P2.3 commit deployed to the existing isolated `bracketmotion-preview` Vercel project; deployment `dpl_GSDq2XhUjquQ7JC45SE8MTSLvYM1` READY. No production promotion.
-- [ ] Actual front/right/left/upper/lower rendered appliance inspection and founder acceptance. The available remote test desktop had no browser preinstalled, so visual success is **not** fabricated.
-- P3 auxiliaries remain blocked until this visual gate is accepted.
+- [x] Founder supplied actual front/oblique screenshots (3 December 2026) and explicitly **REJECTED** the appearance and placement. The generic OrganUI model, box-based brackets and gingiva-level wire mean P2.4 visual proof **FAILS**. Vercel preview READY and TypeScript PASS do not override this rejection.
+- **P3 BLOCKED**. This P2.4 attempt is superseded by P1R asset inspection and real photo-reconstructed crown placement proof.
 
 ### P2 — Build the four-family bracket/tube system and placement proof
 
@@ -1267,4 +1267,4 @@ P2 is deliberately split into small gates so a long geometry task cannot be cut 
 
 **Research decision: proceed with the hybrid route.** The best zero-cost path is one inspected/localized CC0 generic twin-bracket asset plus BracketMotion-authored procedural archwire, O-tie, steel ligature, power-chain, coil and elastic geometry using the Three.js stack already in the application. This is materially simpler and safer than buying the Sketchfab package, searching indefinitely for a full GitHub appliance kit, or starting a second modelling pipeline.
 
-**Next only after founder approval:** P2 bracket asset proof and one-tooth/full-arch placement. No Vercel deployment is needed for P2.
+**Historical v114 handoff, now superseded:** Do not resume the old P2 path; v115 P1R must first verify genuine asset geometry and one bracket placed on the real photo-derived crown. No deployment in this research gate.
