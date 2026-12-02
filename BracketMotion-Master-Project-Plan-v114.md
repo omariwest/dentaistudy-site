@@ -1,9 +1,9 @@
-# BracketMotion — Master Project Plan v113
-> **Status:** **v113 correction-review import implemented and base CI PASS.** Founder/orthodontic resident approved original case-1 visual correction (65 seconds; FDI 31 and 41). At user request, the same local research correction screen is enabled in the *existing isolated BracketMotion Vercel preview* via preview-only build variable; no production environment, shared DentAIstudy main, AI inference, Supabase, or v114 feature changes. Vercel preview deployment `dpl_HummQKPWhZJbAxxdd81TPeKWcig3` **READY** at tested commit `5175536`; GitHub source/geometry CI `46636582684` PASS for both jobs. Browser import/replay still requires founder confirmation; no production promotion.
+# BracketMotion — Master Project Plan v114
+> **Status:** **P1 research and P1.5 geometry contract COMPLETE / founder approved. P2.1 incisor twin prototype IMPLEMENTED; existing V1 validator + TypeScript PASS. Visual acceptance pending before P2.2.** No Vercel deployment, production promotion, Supabase, AI or DentAIstudy `main` changes.
 > **Branch:** `bracketmotion` in `omariwest/dentaistudy-site` only. Shared DentAIstudy `main` and auth settings untouched.
 > **Product identity:** [BracketMotion Product Identity](BracketMotion-Product-Identity.md).
-> **Previous master tracker:** [v112](BracketMotion-Master-Project-Plan-v112.md). All previous master versions retained.
-> **Current gate:** 18C4C import existing case-1 correction review JSON into existing local GLB scene. [GitHub Actions run 46485339414](https://github.com/omariwest/dentaistudy-site/actions/runs/46485339414) **PASS** for frontend V1+TypeScript and both saved public mesh cases. **Human round-trip import still pending**; do not treat a static CI pass as interactive browser proof. Case-0 v108 H5 remains untouched.
+> **Previous master tracker:** [v113](BracketMotion-Master-Project-Plan-v113.md). All previous master versions retained.
+> **Current gate:** P2.1 — one procedurally authored incisor twin bracket family and shared slot-center coordinate contract. Code commit `5dc512ca66e00feba3b4e2211afec939bcd6102d`; GitHub Actions frontend job `correction-viewer-types` PASS in run `46918737935`. P2.2 has not started.
 
 
 ## Task 18C3 — four reviewable research gates (30 November 2026)
@@ -1113,7 +1113,7 @@ No Vercel deployment and no clinical UI changes in P1.5.
 
 P2 is deliberately split into small gates so a long geometry task cannot be cut off mid-change.
 
-#### P2.1 — Incisor twin prototype + coordinate contract — ACTIVE
+#### P2.1 — Incisor twin prototype + coordinate contract — IMPLEMENTED / SOURCE+TYPECHECK PASS; VISUAL ACCEPTANCE PENDING
 
 - Build one clean generic **incisor twin bracket** directly in the existing `ApplianceIllustration` path.
 - Freeze the local attachment coordinates used by every later family: local X = mesiodistal/slot axis; local Y = occlusogingival; local Z = facial/outward; origin = archwire slot center.
@@ -1122,6 +1122,12 @@ P2 is deliberately split into small gates so a long geometry task cannot be cut 
 - Keep non-incisor placeholder attachments temporarily unchanged until P2.2 replaces them; do not deploy this mixed research state to Vercel.
 - Run source validation / TypeScript build on the branch after implementation.
 - Founder reviews only after the source/build gate; no production or preview deployment needed.
+- [x] Implemented one reusable bevelled incisor twin family in the existing `ClinicalViewer.tsx` `ApplianceIllustration` block. No new viewer, CSS, backend, asset dependency or framework.
+- [x] Coordinate contract frozen in code: local X mesiodistal/slot axis, local Y occlusogingival, local Z facial/outward, origin at archwire slot center.
+- [x] Upper/lower central/lateral incisors reuse the same authored geometry with restrained scale variation.
+- [x] Existing non-incisor placeholders intentionally remain only for this undeployed P2.1 research state and are scheduled for source replacement in P2.2.
+- [x] Existing V1 validation + TypeScript passed in GitHub Actions run `46918737935`, job `correction-viewer-types`.
+- [ ] Founder visual acceptance. P2.2 does not begin until this gate is accepted.
 
 #### P2.2 — Canine, premolar and molar-tube families
 
