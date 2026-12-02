@@ -3,7 +3,7 @@
 > **Branch:** `bracketmotion` in `omariwest/dentaistudy-site` only. Shared DentAIstudy `main` and auth settings untouched.
 > **Product identity:** [BracketMotion Product Identity](BracketMotion-Product-Identity.md).
 > **Previous master tracker:** [v113](BracketMotion-Master-Project-Plan-v113.md). All previous master versions retained.
-> **Current gate:** P2.4 — browser visual proof of the completed four-family attachment system before auxiliaries. P2.2 family commit `1527102d3b28df2cd28af41c5471ad9ebd432e67`; P2.3 facial-placement commit `5235e3289041951008ef7cb9d78c113c3bfa3f0c`. GitHub Actions `correction-viewer-types` PASS on P2.2 run `46919935019` and P2.3 run `46920145017`.
+> **Current gate:** P2.4 — founder/browser visual proof of the completed four-family attachment system before auxiliaries. P2.2 family commit `1527102d3b28df2cd28af41c5471ad9ebd432e67`; P2.3 facial-placement commit `5235e3289041951008ef7cb9d78c113c3bfa3f0c`. GitHub Actions `correction-viewer-types` PASS on P2.2 run `46919935019` and P2.3 run `46920145017`. Isolated Vercel preview `dpl_GSDq2XhUjquQ7JC45SE8MTSLvYM1` READY at `https://bracketmotion-preview-5ocyab4c2-amarsaaliomer-6121.vercel.app`. Visual acceptance is not yet claimed.
 
 
 ## Task 18C3 — four reviewable research gates (30 November 2026)
@@ -1151,13 +1151,15 @@ P2 is deliberately split into small gates so a long geometry task cannot be cut 
 - [x] Existing V1 validation + TypeScript passed in GitHub Actions run `46920145017`, job `correction-viewer-types`.
 - Code commit: `5235e3289041951008ef7cb9d78c113c3bfa3f0c`.
 
-#### P2.4 — Browser visual proof — NEXT
+#### P2.4 — Browser visual proof — PREVIEW READY / FOUNDER VISUAL ACCEPTANCE PENDING
 
 - Inspect the actual completed four-family system in the isolated BracketMotion preview.
 - Check frontal, right, left, upper and lower views with brackets + archwire on.
 - Confirm no attachments float obviously off crowns, invert toward the lingual surface, collide grossly with neighboring teeth, or look toy-like at normal zoom.
 - Confirm molars visually read as buccal tubes and canine/premolar forms remain distinct from incisors.
 - Make only targeted geometry/scale/orientation corrections discovered by the browser review; do not redesign the viewer.
+- [x] Exact P2.3 commit deployed to the existing isolated `bracketmotion-preview` Vercel project; deployment `dpl_GSDq2XhUjquQ7JC45SE8MTSLvYM1` READY. No production promotion.
+- [ ] Actual front/right/left/upper/lower rendered appliance inspection and founder acceptance. The available remote test desktop had no browser preinstalled, so visual success is **not** fabricated.
 - P3 auxiliaries remain blocked until this visual gate is accepted.
 
 ### P2 — Build the four-family bracket/tube system and placement proof
