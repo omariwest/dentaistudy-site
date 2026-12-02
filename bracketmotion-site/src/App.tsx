@@ -28,6 +28,7 @@ import {
 } from "./supabase";
 
 const PhotoMatchWorkspace = lazy(() => import("./PhotoMatchWorkspace"));
+const ClinicalViewer = lazy(() => import("./ClinicalViewer"));
 const CephAnalysis = lazy(() => import("./CephAnalysis"));
 
 type Platform = "Windows" | "macOS";
@@ -4096,12 +4097,36 @@ function ResearchCorrectionReview() {
   );
 }
 
+function ApplianceQuickPreview() {
+  const fit = useMemo<PhotoMatchState>(() => ({
+    ...emptyPhotoMatch(),
+    source: "five_intraoral_photos",
+  }), []);
+
+  return (
+    <main className="clinical-app">
+      <Suspense fallback={<div className="clinical-viewer__message" role="status">
+        <span className="clinical-loader" aria-hidden="true" />
+        <strong>Loading appliance preview</strong>
+      </div>}>
+        <ClinicalViewer
+          photoFit={fit}
+          readOnly
+          showGingiva
+          showBrackets
+          showArchwire
+        />
+      </Suspense>
+    </main>
+  );
+}
+
 function AppRoutes() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
 
-  if ((import.meta.env.DEV || import.meta.env.VITE_BM_RESEARCH_PREVIEW === "1") &&
-    path === "/research-correction") {
-    return <ResearchCorrectionReview />;
+  if (import.meta.env.DEV || import.meta.env.VITE_BM_RESEARCH_PREVIEW === "1") {
+    if (path === "/research-correction") return <ResearchCorrectionReview />;
+    if (path === "/appliance-preview") return <ApplianceQuickPreview />;
   }
   if (path === "/app") {
     return <ClinicalAppPage />;
