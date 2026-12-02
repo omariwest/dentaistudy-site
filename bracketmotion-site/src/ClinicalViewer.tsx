@@ -17,6 +17,7 @@ import {
   MeshStandardMaterial,
   Object3D,
   Quaternion,
+  Shape,
   Vector3,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -182,6 +183,96 @@ function SceneModel({
 }
 
 // Visual-only crown-surface illustration, not a clinical bonding or force prescription.
+function roundedRectangle(width: number, height: number, radius: number) {
+  const halfW = width / 2;
+  const halfH = height / 2;
+  const r = Math.min(radius, halfW, halfH);
+  const shape = new Shape();
+  shape.moveTo(-halfW + r, -halfH);
+  shape.lineTo(halfW - r, -halfH);
+  shape.quadraticCurveTo(halfW, -halfH, halfW, -halfH + r);
+  shape.lineTo(halfW, halfH - r);
+  shape.quadraticCurveTo(halfW, halfH, halfW - r, halfH);
+  shape.lineTo(-halfW + r, halfH);
+  shape.quadraticCurveTo(-halfW, halfH, -halfW, halfH - r);
+  shape.lineTo(-halfW, -halfH + r);
+  shape.quadraticCurveTo(-halfW, -halfH, -halfW + r, -halfH);
+  return shape;
+}
+
+function RoundedMetalBlock({
+  width, height, depth, radius, position,
+}: {
+  width: number;
+  height: number;
+  depth: number;
+  radius: number;
+  position: [number, number, number];
+}) {
+  const shape = useMemo(
+    () => roundedRectangle(width, height, radius),
+    [width, height, radius],
+  );
+  const bevel = Math.min(depth * 0.1, radius * 0.28);
+  return (
+    <mesh position={[position[0], position[1], position[2] - depth / 2]} raycast={() => {}}>
+      <extrudeGeometry args={[shape, {
+        depth,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        bevelSize: bevel,
+        bevelThickness: bevel,
+      }]} />
+      <meshStandardMaterial color="#c9cdd2" metalness={0.88} roughness={0.24} />
+    </mesh>
+  );
+}
+
+// P2.1 coordinate contract: X = mesiodistal / slot axis,
+// Y = occlusogingival, Z = facial/outward, origin = archwire slot center.
+function IncisorTwinBracket({ fdi, size }: { fdi: string; size: number }) {
+  const upper = Number(fdi[0]) <= 2;
+  const central = fdi[1] === "1";
+  const widthScale = central ? (upper ? 1.12 : 0.98) : (upper ? 0.98 : 0.9);
+  const heightScale = upper ? 1 : 0.94;
+  const width = size * 1.42 * widthScale;
+  const height = size * 1.03 * heightScale;
+  const depth = size * 0.5;
+  const wingWidth = width * 0.31;
+  const wingHeight = height * 0.34;
+  const wingX = width * 0.255;
+  const wingY = height * 0.285;
+  const padDepth = depth * 0.28;
+
+  return (
+    <group>
+      <RoundedMetalBlock
+        width={width * 0.96}
+        height={height * 0.84}
+        depth={padDepth}
+        radius={height * 0.1}
+        position={[0, 0, -depth * 0.34]}
+      />
+      {([-1, 1] as const).flatMap((xSide) =>
+        ([-1, 1] as const).map((ySide) => (
+          <RoundedMetalBlock
+            key={`${xSide}:${ySide}`}
+            width={wingWidth}
+            height={wingHeight}
+            depth={depth * 0.72}
+            radius={wingHeight * 0.18}
+            position={[xSide * wingX, ySide * wingY, depth * 0.04]}
+          />
+        )),
+      )}
+      <mesh position={[0, 0, -depth * 0.04]} raycast={() => {}}>
+        <boxGeometry args={[width * 0.76, height * 0.115, depth * 0.18]} />
+        <meshStandardMaterial color="#555c65" metalness={0.82} roughness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
 function ApplianceIllustration({
   model, fit, brackets, archwire,
 }: {
@@ -191,8 +282,9 @@ function ApplianceIllustration({
   archwire: boolean;
 }) {
   const surfaces = useMemo(() => {
-    const upper: Array<{ id: string; point: Vector3; size: number }> = [];
-    const lower: Array<{ id: string; point: Vector3; size: number }> = [];
+    type Surface = { id: string; point: Vector3; size: number; yaw: number };
+    const upper: Array<Omit<Surface, "yaw">> = [];
+    const lower: Array<Omit<Surface, "yaw">> = [];
     model.updateWorldMatrix(true, true);
     model.traverse((object) => {
       if (!(object instanceof Mesh) || !isTooth(object)) return;
@@ -208,28 +300,58 @@ function ApplianceIllustration({
     });
     upper.sort((a, b) => a.point.x - b.point.x);
     lower.sort((a, b) => a.point.x - b.point.x);
-    return [upper, lower];
+
+    const orient = (arch: Array<Omit<Surface, "yaw">>): Surface[] =>
+      arch.map((entry, index) => {
+        const previous = arch[Math.max(0, index - 1)]?.point ?? entry.point;
+        const next = arch[Math.min(arch.length - 1, index + 1)]?.point ?? entry.point;
+        const tangent = next.clone().sub(previous);
+        const yaw = tangent.lengthSq() > 0
+          ? -Math.atan2(tangent.z, tangent.x)
+          : 0;
+        return { ...entry, yaw };
+      });
+
+    return [orient(upper), orient(lower)];
   }, [model, fit]);
+
   const curves = useMemo(() => surfaces.flatMap((arch, index) => {
     if (arch.length < 3) return [];
     const curve = new CatmullRomCurve3(arch.map((entry) => entry.point));
-    const thickness = Math.max(0.002, arch.reduce((sum, t) => sum + t.size, 0) / arch.length * 0.13);
+    const thickness = Math.max(
+      0.002,
+      arch.reduce((sum, tooth) => sum + tooth.size, 0) / arch.length * 0.13,
+    );
     return [{ id: String(index), curve, thickness }];
   }), [surfaces]);
+
   return (
     <group>
-      {brackets && surfaces.flatMap((arch) => arch.map(({ id, point, size }) => (
-        <group key={id} position={point}>
-          <mesh raycast={() => {}}>
-            <boxGeometry args={[size * 1.25, size * 0.86, size * 0.44]} />
-            <meshStandardMaterial color="#c4c8ce" metalness={0.73} roughness={0.3} />
-          </mesh>
-          <mesh raycast={() => {}} position={[0, 0, size * 0.3]}>
-            <boxGeometry args={[size * 0.93, size * 0.24, size * 0.2]} />
-            <meshStandardMaterial color="#697381" metalness={0.76} roughness={0.26} />
-          </mesh>
-        </group>
-      )))}
+      {brackets && surfaces.flatMap((arch) => arch.map(({ id, point, size, yaw }) => {
+        const incisor = id[1] === "1" || id[1] === "2";
+        if (incisor) {
+          return (
+            <group key={id} position={point} rotation={[0, yaw, 0]}>
+              <IncisorTwinBracket fdi={id} size={size} />
+            </group>
+          );
+        }
+
+        // P2.1 keeps the existing non-incisor placeholder only until P2.2
+        // replaces canine, premolar and molar attachments at their source.
+        return (
+          <group key={id} position={point}>
+            <mesh raycast={() => {}}>
+              <boxGeometry args={[size * 1.25, size * 0.86, size * 0.44]} />
+              <meshStandardMaterial color="#c4c8ce" metalness={0.73} roughness={0.3} />
+            </mesh>
+            <mesh raycast={() => {}} position={[0, 0, size * 0.3]}>
+              <boxGeometry args={[size * 0.93, size * 0.24, size * 0.2]} />
+              <meshStandardMaterial color="#697381" metalness={0.76} roughness={0.26} />
+            </mesh>
+          </group>
+        );
+      }))}
       {archwire && curves.map(({ id, curve, thickness }) => (
         <mesh key={id} raycast={() => {}}>
           <tubeGeometry args={[curve, 72, thickness, 8, false]} />
