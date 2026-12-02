@@ -228,16 +228,48 @@ function RoundedMetalBlock({
   );
 }
 
-// P2.1 coordinate contract: X = mesiodistal / slot axis,
+// Shared appliance coordinate contract: X = mesiodistal / slot axis,
 // Y = occlusogingival, Z = facial/outward, origin = archwire slot center.
-function IncisorTwinBracket({ fdi, size }: { fdi: string; size: number }) {
+function BracketHook({
+  width, height, depth, upper, distalSign,
+}: {
+  width: number;
+  height: number;
+  depth: number;
+  upper: boolean;
+  distalSign: -1 | 1;
+}) {
+  const gingival = upper ? 1 : -1;
+  const curve = useMemo(() => new CatmullRomCurve3([
+    new Vector3(distalSign * width * 0.37, gingival * height * 0.28, depth * 0.08),
+    new Vector3(distalSign * width * 0.45, gingival * height * 0.43, depth * 0.18),
+    new Vector3(distalSign * width * 0.39, gingival * height * 0.6, depth * 0.27),
+  ]), [width, height, depth, gingival, distalSign]);
+
+  return (
+    <mesh raycast={() => {}}>
+      <tubeGeometry args={[curve, 12, Math.max(width * 0.032, 0.00045), 6, false]} />
+      <meshStandardMaterial color="#c4c8ce" metalness={0.9} roughness={0.23} />
+    </mesh>
+  );
+}
+
+function TwinBracketBody({
+  fdi, size, widthScale, heightScale, depthScale, hook = false,
+}: {
+  fdi: string;
+  size: number;
+  widthScale: number;
+  heightScale: number;
+  depthScale: number;
+  hook?: boolean;
+}) {
   const upper = Number(fdi[0]) <= 2;
-  const central = fdi[1] === "1";
-  const widthScale = central ? (upper ? 1.12 : 0.98) : (upper ? 0.98 : 0.9);
-  const heightScale = upper ? 1 : 0.94;
+  const quadrant = Number(fdi[0]);
+  const distalSign: -1 | 1 = quadrant === 1 || quadrant === 4 ? -1 : 1;
   const width = size * 1.42 * widthScale;
   const height = size * 1.03 * heightScale;
-  const depth = size * 0.5;
+  const depth = size * depthScale;
   const wingWidth = width * 0.31;
   const wingHeight = height * 0.34;
   const wingX = width * 0.255;
@@ -251,7 +283,7 @@ function IncisorTwinBracket({ fdi, size }: { fdi: string; size: number }) {
         height={height * 0.84}
         depth={padDepth}
         radius={height * 0.1}
-        position={[0, 0, -depth * 0.34]}
+        position={[0, 0, -depth * 0.38]}
       />
       {([-1, 1] as const).flatMap((xSide) =>
         ([-1, 1] as const).map((ySide) => (
@@ -265,9 +297,101 @@ function IncisorTwinBracket({ fdi, size }: { fdi: string; size: number }) {
           />
         )),
       )}
-      <mesh position={[0, 0, -depth * 0.04]} raycast={() => {}}>
+      <mesh position={[0, 0, 0]} raycast={() => {}}>
         <boxGeometry args={[width * 0.76, height * 0.115, depth * 0.18]} />
-        <meshStandardMaterial color="#555c65" metalness={0.82} roughness={0.3} />
+        <meshStandardMaterial color="#535b64" metalness={0.84} roughness={0.29} />
+      </mesh>
+      {hook && (
+        <BracketHook
+          width={width}
+          height={height}
+          depth={depth}
+          upper={upper}
+          distalSign={distalSign}
+        />
+      )}
+    </group>
+  );
+}
+
+function IncisorTwinBracket({ fdi, size }: { fdi: string; size: number }) {
+  const upper = Number(fdi[0]) <= 2;
+  const central = fdi[1] === "1";
+  const widthScale = central ? (upper ? 1.12 : 0.98) : (upper ? 0.98 : 0.9);
+  return (
+    <TwinBracketBody
+      fdi={fdi}
+      size={size}
+      widthScale={widthScale}
+      heightScale={upper ? 1 : 0.94}
+      depthScale={0.5}
+    />
+  );
+}
+
+function CanineTwinBracket({ fdi, size }: { fdi: string; size: number }) {
+  const upper = Number(fdi[0]) <= 2;
+  return (
+    <TwinBracketBody
+      fdi={fdi}
+      size={size}
+      widthScale={0.92}
+      heightScale={upper ? 1.12 : 1.06}
+      depthScale={0.56}
+      hook
+    />
+  );
+}
+
+function PremolarTwinBracket({ fdi, size }: { fdi: string; size: number }) {
+  const firstPremolar = fdi[1] === "4";
+  return (
+    <TwinBracketBody
+      fdi={fdi}
+      size={size}
+      widthScale={0.84}
+      heightScale={0.94}
+      depthScale={0.6}
+      hook={firstPremolar}
+    />
+  );
+}
+
+function MolarBuccalTube({ fdi, size }: { fdi: string; size: number }) {
+  const upper = Number(fdi[0]) <= 2;
+  const secondMolar = fdi[1] === "7";
+  const width = size * (secondMolar ? 1.2 : 1.32);
+  const height = size * (upper ? 0.68 : 0.64);
+  const depth = size * 0.68;
+  const padDepth = depth * 0.24;
+
+  return (
+    <group>
+      <RoundedMetalBlock
+        width={width * 1.08}
+        height={height * 1.16}
+        depth={padDepth}
+        radius={height * 0.16}
+        position={[0, 0, -depth * 0.42]}
+      />
+      <RoundedMetalBlock
+        width={width}
+        height={height}
+        depth={depth * 0.74}
+        radius={height * 0.16}
+        position={[0, 0, -depth * 0.02]}
+      />
+      <mesh position={[0, 0, depth * 0.36]} raycast={() => {}}>
+        <boxGeometry args={[width * 0.72, height * 0.16, depth * 0.08]} />
+        <meshStandardMaterial color="#4f5760" metalness={0.82} roughness={0.3} />
+      </mesh>
+      <mesh
+        position={[0, (upper ? 1 : -1) * height * 0.34, depth * 0.08]}
+        rotation={[0, 0, Math.PI / 2]}
+        raycast={() => {}}
+      >
+        <cylinderGeometry args={[height * 0.095, height * 0.095, width * 0.58, 10]} />
+        <meshStandardMaterial color="#bfc5cb" metalness={0.9} roughness={0.24} />
       </mesh>
     </group>
   );
@@ -328,27 +452,19 @@ function ApplianceIllustration({
   return (
     <group>
       {brackets && surfaces.flatMap((arch) => arch.map(({ id, point, size, yaw }) => {
-        const incisor = id[1] === "1" || id[1] === "2";
-        if (incisor) {
-          return (
-            <group key={id} position={point} rotation={[0, yaw, 0]}>
-              <IncisorTwinBracket fdi={id} size={size} />
-            </group>
-          );
-        }
+        const toothType = id[1];
+        const attachment =
+          toothType === "1" || toothType === "2"
+            ? <IncisorTwinBracket fdi={id} size={size} />
+            : toothType === "3"
+              ? <CanineTwinBracket fdi={id} size={size} />
+              : toothType === "4" || toothType === "5"
+                ? <PremolarTwinBracket fdi={id} size={size} />
+                : <MolarBuccalTube fdi={id} size={size} />;
 
-        // P2.1 keeps the existing non-incisor placeholder only until P2.2
-        // replaces canine, premolar and molar attachments at their source.
         return (
-          <group key={id} position={point}>
-            <mesh raycast={() => {}}>
-              <boxGeometry args={[size * 1.25, size * 0.86, size * 0.44]} />
-              <meshStandardMaterial color="#c4c8ce" metalness={0.73} roughness={0.3} />
-            </mesh>
-            <mesh raycast={() => {}} position={[0, 0, size * 0.3]}>
-              <boxGeometry args={[size * 0.93, size * 0.24, size * 0.2]} />
-              <meshStandardMaterial color="#697381" metalness={0.76} roughness={0.26} />
-            </mesh>
+          <group key={id} position={point} rotation={[0, yaw, 0]}>
+            {attachment}
           </group>
         );
       }))}
