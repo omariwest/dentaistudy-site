@@ -406,39 +406,73 @@ function ApplianceIllustration({
   archwire: boolean;
 }) {
   const surfaces = useMemo(() => {
-    type Surface = { id: string; point: Vector3; size: number; yaw: number };
-    const upper: Array<Omit<Surface, "yaw">> = [];
-    const lower: Array<Omit<Surface, "yaw">> = [];
+    type RawSurface = {
+      id: string;
+      center: Vector3;
+      extent: Vector3;
+      size: number;
+    };
+    type Surface = {
+      id: string;
+      point: Vector3;
+      size: number;
+      yaw: number;
+    };
+    const upper: RawSurface[] = [];
+    const lower: RawSurface[] = [];
+
     model.updateWorldMatrix(true, true);
     model.traverse((object) => {
       if (!(object instanceof Mesh) || !isTooth(object)) return;
       const fdi = fdiForToothId(String(object.userData.structureId || object.name || ""));
       if (!fdi || fit?.absent.includes(fdi)) return;
+
       const bounds = new Box3().setFromObject(object);
       if (bounds.isEmpty()) return;
-      const point = bounds.getCenter(new Vector3());
+      const center = bounds.getCenter(new Vector3());
       const extent = bounds.getSize(new Vector3());
       const size = Math.max(0.003, Math.min(extent.x, extent.y) * 0.3);
-      point.z = bounds.max.z + size * 0.17;
-      (Number(fdi[0]) <= 2 ? upper : lower).push({ id: fdi, point, size });
+      (Number(fdi[0]) <= 2 ? upper : lower).push({ id: fdi, center, extent, size });
     });
-    upper.sort((a, b) => a.point.x - b.point.x);
-    lower.sort((a, b) => a.point.x - b.point.x);
 
-    const orient = (arch: Array<Omit<Surface, "yaw">>): Surface[] =>
-      arch.map((entry, index) => {
-        const previous = arch[Math.max(0, index - 1)]?.point ?? entry.point;
-        const next = arch[Math.min(arch.length - 1, index + 1)]?.point ?? entry.point;
+    upper.sort((a, b) => a.center.x - b.center.x);
+    lower.sort((a, b) => a.center.x - b.center.x);
+
+    const placeArch = (arch: RawSurface[]): Surface[] => {
+      if (!arch.length) return [];
+      const archCenter = arch.reduce(
+        (sum, entry) => sum.add(entry.center),
+        new Vector3(),
+      ).multiplyScalar(1 / arch.length);
+
+      return arch.map((entry, index) => {
+        const previous = arch[Math.max(0, index - 1)]?.center ?? entry.center;
+        const next = arch[Math.min(arch.length - 1, index + 1)]?.center ?? entry.center;
         const tangent = next.clone().sub(previous);
-        const yaw = tangent.lengthSq() > 0
-          ? -Math.atan2(tangent.z, tangent.x)
-          : 0;
-        return { ...entry, yaw };
+        tangent.y = 0;
+        if (tangent.lengthSq() < 1e-8) tangent.set(1, 0, 0);
+        tangent.normalize();
+
+        const outward = new Vector3(-tangent.z, 0, tangent.x);
+        const radial = entry.center.clone().sub(archCenter);
+        radial.y = 0;
+        if (outward.dot(radial) < 0) outward.negate();
+
+        const projectedHalfExtent =
+          Math.abs(outward.x) * entry.extent.x * 0.5 +
+          Math.abs(outward.z) * entry.extent.z * 0.5;
+        const point = entry.center.clone().addScaledVector(
+          outward,
+          projectedHalfExtent + entry.size * 0.1,
+        );
+        const yaw = Math.atan2(outward.x, outward.z);
+
+        return { id: entry.id, point, size: entry.size, yaw };
       });
+    };
 
-    return [orient(upper), orient(lower)];
+    return [placeArch(upper), placeArch(lower)];
   }, [model, fit]);
-
   const curves = useMemo(() => surfaces.flatMap((arch, index) => {
     if (arch.length < 3) return [];
     const curve = new CatmullRomCurve3(arch.map((entry) => entry.point));
