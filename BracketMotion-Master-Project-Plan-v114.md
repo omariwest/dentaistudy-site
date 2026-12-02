@@ -1081,15 +1081,44 @@ Use **one high-quality CC0 bracket mesh** if P2 inspection passes. Generate the 
 
 No runtime dependency on Innerscene, Sketchfab or any external model host. Any selected CC0 asset is downloaded once, verified, stored locally with provenance/checksum and served with BracketMotion.
 
-### P2 — Bracket asset proof and placement
+### P1.5 — Generic appliance geometry contract — ACTIVE / DESIGN FREEZE BEFORE MODELLING
 
-- Download and inspect the 194 KB CC0 twin-bracket GLB: mesh/node structure, scale, materials, triangle count and absence of hidden branding.
-- Record source URL, CC0 status and file checksum with the local asset.
-- Replace the existing placeholder box bracket **in the existing `ApplianceIllustration` block**, not by adding a second appliance system.
-- Fit one bracket first, then the full arch.
-- Orient each bracket from the existing tooth/arch geometry using neighboring bracket positions / arch tangent so it looks attached to the facial crown instead of floating.
-- Keep transforms clinician-visual only; no prescription-specific torque/tip claim.
-- If the GLB proves awkward or visually poor, stop using it and build one generic twin bracket procedurally. The project is not blocked by the external asset.
+The Innerscene twin bracket is **reference material and a possible mesh donor only**, not the visual standard for BracketMotion. Repeating one identical generic bracket across all teeth would look clinically wrong and visually cheap. Before implementing P2, freeze a deliberately small family of appliance geometries that reproduces the visual logic of conventional fixed appliances without copying any manufacturer product.
+
+**Launch geometry families**
+
+1. **Incisor twin bracket** — wider/flatter twin form, no mandatory hook. Central/lateral visual difference can come from controlled width/base scaling rather than separate commercial-style prescriptions.
+2. **Canine twin bracket** — slightly taller/narrower twin form with a simple gingival hook suitable for elastics.
+3. **Premolar twin bracket** — compact twin form with a more rounded/contoured base; optional hook where needed.
+4. **Molar buccal tube** — direct-bond generic tube rather than a four-wing bracket. One clean base model can support first/second-molar scaling and left/right mirroring; add a simple auxiliary tube/hook only if required by the selected visual mechanics.
+
+Upper/lower and left/right differences should be created through modest scaling, mirroring, base contour and hook placement wherever possible. Do **not** sculpt 28 unique bracket assets. We need recognizable clinical families, not manufacturer-level prescription geometry.
+
+**Visual standard**
+
+Use the founder-supplied Sketchfab screenshots only as a quality/composition reference: distinct tooth-group attachments, realistic metallic proportions, readable slots/tie wings, molar tubes, coherent archwire path and no toy-like repeated square blocks. Do not copy protected geometry or reconstruct the paid model from screenshots.
+
+Official manufacturer/reference catalogs confirm the same broad morphology distinction we need: anterior twins, cuspid twins, bicuspid brackets and single buccal tubes for molars. This supports the four-family generic contract while keeping BracketMotion brand-neutral.
+
+**Decision required before P2**
+
+- determine whether each of the four families is best produced from a cleaned/modified CC0 base or authored procedurally in Three.js;
+- establish a single local coordinate convention: facial normal, slot axis, occlusal direction and bracket-center/slot-center anchor;
+- establish the per-FDI family map and small scale multipliers;
+- keep one shared metallic material system across all families so they look like one appliance system.
+
+No Vercel deployment and no clinical UI changes in P1.5.
+
+### P2 — Build the four-family bracket/tube system and placement proof
+
+- Inspect the small CC0 Innerscene bracket GLB for useful subgeometry, scale/material clues and topology. Record URL, CC0 status and checksum if any geometry is retained.
+- Do **not** accept the downloaded bracket unchanged merely because it is free. If its tie wings/base are visibly crude, use it only as dimensional reference and author cleaner generic geometry ourselves.
+- Build the approved **incisor / canine / premolar / molar-tube** families in the existing `ApplianceIllustration` path. No second viewer or parallel appliance engine.
+- Map FDI teeth to the correct family. Use controlled scaling/mirroring for central vs lateral, upper vs lower and left vs right rather than unique meshes where visual differences are minor.
+- Orient each attachment from the existing tooth surface/arch geometry and neighboring slot path so it sits against the facial crown instead of floating. The archwire anchor must be the actual slot/tube center, not the tooth bounding-box center.
+- First proof: one maxillary anterior segment plus one premolar and one molar tube. After visual acceptance, populate both arches.
+- Keep bracket placement illustrative and clinician-editable/visual; no prescription-specific torque, tip or in-out accuracy claim.
+- Delete the old box-placeholder geometry once the new family system is accepted.
 
 **Next historical master after this gate:** v115.
 
