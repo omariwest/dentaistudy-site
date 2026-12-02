@@ -1,9 +1,9 @@
 # BracketMotion — Master Project Plan v114
-> **Status:** **P1 research and P1.5 geometry contract COMPLETE / founder approved. P2.1 incisor twin prototype IMPLEMENTED; existing V1 validator + TypeScript PASS. Visual acceptance pending before P2.2.** No Vercel deployment, production promotion, Supabase, AI or DentAIstudy `main` changes.
+> **Status:** **P1 + P1.5 COMPLETE. P2.1–P2.3 source implementation COMPLETE; existing V1 validator + TypeScript PASS on the full four-family placement system. P2.4 visual/browser acceptance is next before P3.** No production promotion, Supabase, AI or DentAIstudy `main` changes.
 > **Branch:** `bracketmotion` in `omariwest/dentaistudy-site` only. Shared DentAIstudy `main` and auth settings untouched.
 > **Product identity:** [BracketMotion Product Identity](BracketMotion-Product-Identity.md).
 > **Previous master tracker:** [v113](BracketMotion-Master-Project-Plan-v113.md). All previous master versions retained.
-> **Current gate:** P2.1 — one procedurally authored incisor twin bracket family and shared slot-center coordinate contract. Code commit `5dc512ca66e00feba3b4e2211afec939bcd6102d`; GitHub Actions frontend job `correction-viewer-types` PASS in run `46918737935`. P2.2 has not started.
+> **Current gate:** P2.4 — browser visual proof of the completed four-family attachment system before auxiliaries. P2.2 family commit `1527102d3b28df2cd28af41c5471ad9ebd432e67`; P2.3 facial-placement commit `5235e3289041951008ef7cb9d78c113c3bfa3f0c`. GitHub Actions `correction-viewer-types` PASS on P2.2 run `46919935019` and P2.3 run `46920145017`.
 
 
 ## Task 18C3 — four reviewable research gates (30 November 2026)
@@ -1129,19 +1129,36 @@ P2 is deliberately split into small gates so a long geometry task cannot be cut 
 - [x] Existing V1 validation + TypeScript passed in GitHub Actions run `46918737935`, job `correction-viewer-types`.
 - [ ] Founder visual acceptance. P2.2 does not begin until this gate is accepted.
 
-#### P2.2 — Canine, premolar and molar-tube families
+#### P2.2 — Canine, premolar and molar-tube families — COMPLETE / SOURCE+TYPECHECK PASS
 
-- Add the remaining three geometry families in the same existing appliance block.
-- Replace all remaining placeholder boxes at the source.
-- Use optional hook geometry only where clinically recognizable and useful.
-- Keep one metallic material language and the same slot-center coordinate contract.
+- [x] Added the remaining three geometry families in the same existing appliance block.
+- [x] Removed the old non-incisor placeholder boxes at their source; static audit confirms no old fallback geometry remains.
+- [x] Canine twin uses a taller/narrower form with a simple gingival hook.
+- [x] Premolar twin uses a more compact/deeper form; first-premolar hook retained as a restrained generic visual.
+- [x] Molar attachment is a separate generic buccal-tube form rather than another twin bracket.
+- [x] One metallic material language and the same slot-center coordinate contract are reused across all families.
+- [x] Existing V1 validation + TypeScript passed in GitHub Actions run `46919935019`, job `correction-viewer-types`.
+- Code commit: `1527102d3b28df2cd28af41c5471ad9ebd432e67`.
 
-#### P2.3 — Full-arch placement/orientation proof
+#### P2.3 — Full-arch placement/orientation proof — COMPLETE / SOURCE+TYPECHECK PASS
 
-- Map FDI teeth to the correct family and controlled scale/mirror variants.
-- Improve facial-surface orientation for posterior teeth using arch/tooth geometry so attachments sit naturally instead of all facing +Z.
-- Make the archwire path use the actual slot/tube centers.
-- Verify maxillary/mandibular frontal, lateral and occlusal views before P3 auxiliaries.
+- [x] FDI teeth map to incisor / canine / premolar / molar-tube families with controlled family scaling.
+- [x] Replaced global +Z placement with an arch-derived local tangent and outward facial normal.
+- [x] Each attachment is moved from tooth center to the estimated outward crown surface using its actual world-space bounding extent.
+- [x] Each family rotates around the arch so posterior attachments follow the facial surface direction instead of all facing the same axis.
+- [x] Existing upper/lower archwire spline now runs through the same calculated attachment slot/tube-center points.
+- [x] Corrected/rotated teeth and absent-teeth state remain inputs to the same existing model traversal; no second state system introduced.
+- [x] Existing V1 validation + TypeScript passed in GitHub Actions run `46920145017`, job `correction-viewer-types`.
+- Code commit: `5235e3289041951008ef7cb9d78c113c3bfa3f0c`.
+
+#### P2.4 — Browser visual proof — NEXT
+
+- Inspect the actual completed four-family system in the isolated BracketMotion preview.
+- Check frontal, right, left, upper and lower views with brackets + archwire on.
+- Confirm no attachments float obviously off crowns, invert toward the lingual surface, collide grossly with neighboring teeth, or look toy-like at normal zoom.
+- Confirm molars visually read as buccal tubes and canine/premolar forms remain distinct from incisors.
+- Make only targeted geometry/scale/orientation corrections discovered by the browser review; do not redesign the viewer.
+- P3 auxiliaries remain blocked until this visual gate is accepted.
 
 ### P2 — Build the four-family bracket/tube system and placement proof
 
