@@ -1081,7 +1081,7 @@ Use **one high-quality CC0 bracket mesh** if P2 inspection passes. Generate the 
 
 No runtime dependency on Innerscene, Sketchfab or any external model host. Any selected CC0 asset is downloaded once, verified, stored locally with provenance/checksum and served with BracketMotion.
 
-### P1.5 — Generic appliance geometry contract — ACTIVE / DESIGN FREEZE BEFORE MODELLING
+### P1.5 — Generic appliance geometry contract — COMPLETE / FOUNDER APPROVED
 
 The Innerscene twin bracket is **reference material and a possible mesh donor only**, not the visual standard for BracketMotion. Repeating one identical generic bracket across all teeth would look clinically wrong and visually cheap. Before implementing P2, freeze a deliberately small family of appliance geometries that reproduces the visual logic of conventional fixed appliances without copying any manufacturer product.
 
@@ -1108,6 +1108,34 @@ Official manufacturer/reference catalogs confirm the same broad morphology disti
 - keep one shared metallic material system across all families so they look like one appliance system.
 
 No Vercel deployment and no clinical UI changes in P1.5.
+
+### P2 — Four-family bracket/tube system
+
+P2 is deliberately split into small gates so a long geometry task cannot be cut off mid-change.
+
+#### P2.1 — Incisor twin prototype + coordinate contract — ACTIVE
+
+- Build one clean generic **incisor twin bracket** directly in the existing `ApplianceIllustration` path.
+- Freeze the local attachment coordinates used by every later family: local X = mesiodistal/slot axis; local Y = occlusogingival; local Z = facial/outward; origin = archwire slot center.
+- Use the existing tooth-derived attachment point and arch tangent only for this anterior proof. Do not solve posterior surface-normal placement yet.
+- Upper/lower central/lateral incisors share one authored geometry with modest scale variation.
+- Keep non-incisor placeholder attachments temporarily unchanged until P2.2 replaces them; do not deploy this mixed research state to Vercel.
+- Run source validation / TypeScript build on the branch after implementation.
+- Founder reviews only after the source/build gate; no production or preview deployment needed.
+
+#### P2.2 — Canine, premolar and molar-tube families
+
+- Add the remaining three geometry families in the same existing appliance block.
+- Replace all remaining placeholder boxes at the source.
+- Use optional hook geometry only where clinically recognizable and useful.
+- Keep one metallic material language and the same slot-center coordinate contract.
+
+#### P2.3 — Full-arch placement/orientation proof
+
+- Map FDI teeth to the correct family and controlled scale/mirror variants.
+- Improve facial-surface orientation for posterior teeth using arch/tooth geometry so attachments sit naturally instead of all facing +Z.
+- Make the archwire path use the actual slot/tube centers.
+- Verify maxillary/mandibular frontal, lateral and occlusal views before P3 auxiliaries.
 
 ### P2 — Build the four-family bracket/tube system and placement proof
 
