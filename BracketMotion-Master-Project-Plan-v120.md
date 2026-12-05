@@ -1,6 +1,6 @@
 # BracketMotion — Master Project Plan v120
 
-> **Current task** Freeze the founder-approved Blender twin-bracket visual family, create the minimum reusable bracket variants plus one molar buccal tube, then prove placement on one corrected case-1 crown before any full-arch integration.
+> **Current task** Freeze the founder-approved Blender twin-bracket visual family, create only the minimum reusable bracket variants, then prove placement on one corrected case-1 crown before building the molar tube or expanding to a full arch.
 > **Working branch** `bracketmotion` in `omariwest/dentaistudy-site`.
 > **Product charter** [BracketMotion Product Identity](BracketMotion-Product-Identity.md).
 > **Previous tracker** [Master Plan v119](BracketMotion-Master-Project-Plan-v119.md).
@@ -45,19 +45,19 @@ Maxillary/mandibular and individual-tooth orientation are handled by placement t
 - Verify that mirroring does not invert normals, break the hook, slot or shading.
 - **Gate:** variants are visually equivalent and export correctly.
 
-#### D3 — Molar buccal tube
-- Build one original molar buccal-tube asset in Blender with the same material language and scale convention.
-- Keep this visual and mechanically recognizable, not manufacturer-specific.
-- Validate export and side/profile silhouette.
-- **Gate:** founder approves the tube before it enters the dental scene.
-
-#### D4 — One-crown integration proof
+#### D3 — One-crown integration proof
 - Use the **real corrected public case-1 crown** from the existing BracketMotion five-photo research workflow.
-- Place exactly **one frozen bracket** on one crown.
+- Place exactly **one frozen standard bracket** on one crown before spending more time on other appliance geometry.
 - Use the crown surface / normal and local facial patch for contact and orientation; do not return to the rejected bounding-box placement shortcut.
 - Establish a single documented scene-scale conversion / crown-relative scale rule before placement.
 - Show front, oblique and occlusal/profile proof.
 - **Gate:** bracket looks bonded to enamel, not floating, clipping, oversized or gingival.
+
+#### D4 — Molar buccal tube
+- Only after D3 proves the scale/contact/orientation path, build one original molar buccal-tube asset in Blender with the same material language and scale convention.
+- Keep this visual and mechanically recognizable, not manufacturer-specific.
+- Validate export and side/profile silhouette.
+- **Gate:** founder approves the tube before mixed-family placement.
 
 #### D5 — Small appliance placement set
 - After D4 passes, place a small representative set: one incisor bracket, one hooked canine/premolar bracket and one molar tube on the corrected case-1 model.
@@ -72,7 +72,7 @@ Maxillary/mandibular and individual-tooth orientation are handled by placement t
 
 ### Why this order
 
-The expensive mistake in the rejected P2.4 attempt was scaling bad geometry across the whole arch before proving one asset and one tooth contact. This plan prevents repeating that failure. Finish the reusable asset family first, then prove **one real crown contact**, then expand gradually.
+The expensive mistake in the rejected P2.4 attempt was scaling bad geometry across the whole arch before proving one asset and one tooth contact. This plan prevents repeating that failure. Freeze the bracket family, prove **one real crown contact immediately**, then build the tube and expand gradually.
 
 **Current gate:** D1. No application, Supabase, Gemini, Vercel or full-arch changes until the Blender master bracket family is frozen.
 
