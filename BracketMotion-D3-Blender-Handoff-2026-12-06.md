@@ -27,10 +27,10 @@ GitHub repository:
 - DentAIstudy `main` must remain untouched unless explicitly requested
 - current project tracker: `BracketMotion-Master-Project-Plan-v123.md`
 
-GitHub state verified on 6 Dec 2026:
-- `bracketmotion` is 552 commits ahead of `main`
-- `bracketmotion` is 0 commits behind `main`
-- no accidental BracketMotion merge into DentAIstudy `main`
+Repository isolation:
+- BracketMotion work remains on the dedicated `bracketmotion` branch.
+- DentAIstudy `main` must remain untouched unless explicitly requested.
+- Verify live branch divergence when needed instead of relying on a frozen ahead/behind count in this handoff.
 
 ---
 
