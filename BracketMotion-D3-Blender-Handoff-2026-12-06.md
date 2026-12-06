@@ -1,0 +1,331 @@
+# BracketMotion D3 Blender Handoff — 6 December 2026
+
+## Purpose
+
+This file is the technical handoff for the next assistant. It records the current Blender appliance-geometry work after the founder decided to stop blind script-only iteration and move the next assistant into a local VS Code + Blender MCP workflow.
+
+**D3 is NOT passed. Do not mark it complete.**
+The goal is to continue from the working D1/D2 assets and solve the one-crown bracket placement directly inside Blender with live scene inspection.
+
+---
+
+## Project working rules
+
+- Think like a senior SaaS/3D engineer + product thinker, not a documentation bot.
+- Work in small gates and stop after the requested gate.
+- Prefer the simplest clean fix.
+- Do not stack patches on top of bad geometry/math.
+- Replace the defective source logic instead of hiding it.
+- No `!important`, no inline CSS/JS, no duplicate override blocks.
+- Do not redesign unrelated parts of BracketMotion.
+- Do not claim a visual/clinical gate passed without founder acceptance.
+- BracketMotion is a visual/research orthodontic planning product, not a manufacturer prescription, force simulator, indirect-bonding manufacturing system, or validated clinical CAD system.
+
+GitHub repository:
+- `omariwest/dentaistudy-site`
+- active branch: `bracketmotion`
+- DentAIstudy `main` must remain untouched unless explicitly requested
+- latest committed project tracker before this handoff: `BracketMotion-Master-Project-Plan-v122.md`
+
+GitHub state verified on 6 Dec 2026:
+- `bracketmotion` is 552 commits ahead of `main`
+- `bracketmotion` is 0 commits behind `main`
+- no accidental BracketMotion merge into DentAIstudy `main`
+
+---
+
+## Why Blender was introduced
+
+The browser/Three.js appliance geometry was rejected because it looked toy-like compared with realistic conventional brackets. The founder explicitly refused to continue with cheap repeated box geometry.
+
+The new route is:
+1. build high-quality generic bracket assets in Blender,
+2. prove one real bracket can seat correctly on one real BracketMotion reconstructed crown,
+3. then create controlled tooth-family variants / buccal tube,
+4. integrate the accepted assets into the BracketMotion viewer.
+
+The reference quality target is realistic conventional twin-bracket morphology, not a copied commercial product.
+
+---
+
+## D1 — PASSED
+
+Local founder folder:
+`Desktop/BracketMotion_D1`
+
+Founder-approved outputs included:
+- `BracketMotion_D1_Master.blend`
+- `BracketMotion_Twin_Standard_D1.glb`
+- `BracketMotion_Twin_Hooked_D1.glb`
+- `D1_mesh_QA.txt`
+
+D1 result:
+- clean reusable twin-bracket master
+- standard and hooked forms
+- believable metallic bracket proportions
+- true slot geometry
+- founder visual acceptance
+
+Do not redesign D1.
+
+---
+
+## D2 — PASSED
+
+Local founder folder:
+`Desktop/BracketMotion_D2`
+
+Founder-approved outputs included:
+- `BracketMotion_D2_Master.blend`
+- `BracketMotion_Twin_Standard_D2.glb`
+- `BracketMotion_Twin_HookLeft_D2.glb`
+- `BracketMotion_Twin_HookRight_D2.glb`
+- `D2_mesh_QA.txt`
+
+D2 improvements:
+- retained the accepted D1 geometry
+- added a shallow physical crosshatch bonding mesh to the bracket base
+- deterministic left/right hook variants
+- topology QA passed
+- founder accepted the appearance
+
+D2 is the bracket source for D3. Do not rebuild it unless live Blender inspection proves the asset itself is defective.
+
+---
+
+## The real tooth used in D3
+
+D3 uses the real BracketMotion public case-1 reconstructed crown:
+
+- FDI 11
+- object name: `upper-right-central-incisor`
+- source model: `NEW-photo-fit-case1.glb`
+- produced by the verified BracketMotion five-photo reconstruction workflow
+- not a stock Blender tooth
+- not clinically calibrated in millimeters
+- approximate photo-derived research geometry
+
+The crown is visually usable for placement proof, but it is not an intraoral-scan-accurate manufacturing model.
+
+---
+
+## D3 goal
+
+Prove that the passed D2 standard bracket can be placed on FDI 11 with:
+
+1. believable scale,
+2. bonding base contacting the facial surface,
+3. stable labial orientation,
+4. bracket orientation following the crown long axis,
+5. controllable bracket height,
+6. no flip / sign ambiguity,
+7. fixed review camera so height movement is visually observable.
+
+Only after this one-crown proof passes should the project continue to full prescription/tooth-family mapping.
+
+---
+
+## D3 history — important failures and what they taught us
+
+### Original D3 / v1
+Good result:
+- bracket contacted the facial tooth surface surprisingly well.
+- founder considered the contact/scale promising.
+
+Problem:
+- vertical height and long-axis orientation were not clinically convincing.
+
+This original contact behavior is worth preserving conceptually.
+
+### v2
+Attempted to derive more crown-specific long-axis/FACC placement.
+
+Failure:
+- bracket became badly tilted.
+- worse than v1.
+
+Lesson:
+- the crown frame was overcorrected.
+
+### v3
+Returned to stable v1 contact and allowed only conservative in-plane correction.
+
+Result:
+- much better.
+- bracket stable and seated.
+- still too high / not centered enough.
+
+### v4 and v5
+Changed target crown-height fractions.
+
+Observed result:
+- almost no visible movement.
+
+Root issue later discovered:
+- the review cameras/lights were anchored to the placement `hit_point`, so when the bracket moved, the review rig moved with it.
+- additionally, prior neighborhood averaging could drag the anchor toward the same region.
+
+### v6
+Rebuilt placement around explicit crown-height target + ray cast to the tooth.
+
+Still appeared unchanged because the review camera continued to follow the placement point.
+
+### Agent-group review
+Five independent agents were asked to inspect the D3 placement bug.
+
+Most useful conclusions:
+
+**Agent De — strongest diagnosis**
+- traced the v6 flow and identified that cameras/lights were anchored to `hit_point`
+- therefore requested bracket movement was partially hidden because the camera re-centered on the bracket
+- recommended a fixed crown reference such as `world_center(tooth)`
+- recommended a 0.30 vs 0.70 diagnostic with the same fixed camera
+
+**Agent Ge**
+- independently identified the same camera-lock problem
+- also warned that crown-local long-axis sign/polarity could invert and flip the bracket
+
+**Agent CL**
+- flagged the use of a global `max_w` / closest-point fallback
+- if ray-cast falls back, multiple requested heights can collapse toward the same facial bulge
+- useful secondary concern, but not the first proven bug
+
+**Agent Gr**
+- recommended a proper crown-local coordinate/FACC frame instead of continued global/arch-axis patching
+- conceptually strong recommendation
+
+**Agent Per**
+- did not receive the script and therefore gave mostly hypothetical guidance
+- do not prioritize this response
+
+### v6A fixed-camera diagnostic
+One script automatically compared height 0.30 vs 0.70 with a fixed crown-centered review anchor.
+
+Important result:
+- bracket movement became visibly obvious
+- therefore the camera-lock diagnosis was real
+
+But:
+- one placement appeared effectively flipped / wrong orientation
+- proved a second independent bug: crown-frame polarity / orientation instability
+
+### v7 crown-local rewrite
+Attempted:
+- crown-local FACC frame
+- explicit incisal→gingival polarity
+- geometric facial-axis centerline
+- smoothed local facial normal
+- fixed midpoint camera
+- ray cast in the crown-local frame
+
+Result:
+- orientation/contact became structurally more stable
+- founder considered it the first structurally good version
+- bracket still remained too gingival/high relative to desired central placement
+
+### v8
+Only changed the height fraction from 0.50 to 0.44.
+
+Result:
+- founder reported the same problem again
+- no useful visual improvement
+- at this point blind script-only iteration was stopped
+
+**Do not continue with v9 by merely changing another percentage.**
+
+---
+
+## Why the workflow is changing now
+
+The previous assistant could write Blender Python but could not inspect/control the live Blender scene.
+
+That meant:
+1. write script,
+2. founder runs it,
+3. founder sends screenshots,
+4. assistant guesses,
+5. repeat.
+
+For spatial geometry debugging this is too indirect.
+
+The next assistant should work through **Blender MCP** so it can directly:
+- inspect scene objects,
+- inspect transforms,
+- select the tooth/bracket,
+- move/rotate/scale the bracket,
+- run `bpy`,
+- render views,
+- inspect results,
+- iterate immediately,
+- save the accepted `.blend`.
+
+The founder should not have to act as the manual bridge for every geometry experiment.
+
+---
+
+## Recommended local workspace
+
+Use VS Code as the main workspace.
+
+Open a multi-root VS Code workspace containing:
+
+1. local clone of `dentaistudy-site` checked out to branch `bracketmotion`
+2. `Desktop/BracketMotion_D1`
+3. `Desktop/BracketMotion_D2`
+4. `Desktop/BracketMotion_D3`
+5. founder's local `chats` folder containing all previous BracketMotion conversation exports
+
+The new assistant should read the chats and tracker before editing anything.
+
+Do NOT move Blender binary assets into DentAIstudy `main` merely for convenience.
+
+---
+
+## First live-Blender task for the next assistant
+
+Do not immediately write another full placement script.
+
+Open the current D3 proof `.blend` and inspect the live scene.
+
+Minimum live investigation:
+
+1. identify FDI 11 and the D2 standard bracket objects
+2. inspect object/world matrices and parent relationships
+3. confirm which local bracket axis corresponds to slot direction / facial direction / occlusogingival direction
+4. visually establish the crown's incisal edge, gingival direction and facial surface
+5. manually move the bracket to a founder-acceptable height while preserving good contact
+6. record the exact transform difference from the current scripted result
+7. inspect from frontal, profile and occlusal views
+8. only then decide whether the scripted crown frame is wrong, the axis contract is wrong, or the target-height mapping is wrong
+9. encode the observed correct transform rule back into a clean reusable placement method
+10. rerun the same method at a deliberately different height to prove the parameter responds predictably
+
+The key change is: **measure the correct transform from the live scene first, then encode it. Do not keep guessing the math blind.**
+
+---
+
+## Clinical/product boundary for bracket height
+
+Do not pretend there is one universal millimeter bracket height for every system.
+
+For the current D3 visual proof:
+- use crown-relative placement
+- align with the long axis / facial axis concept
+- keep the placement clinician-editable
+- exact MBT/Roth/manufacturer prescription offsets belong to a later dedicated prescription/strap-up task
+
+The future Strap-Up workspace is expected to map FDI teeth to tooth-specific bracket definitions / variants, but the launch architecture should avoid hand-modelling 28 unique meshes unless geometry genuinely requires it.
+
+---
+
+## Current status
+
+- D1: **PASSED**
+- D2: **PASSED**
+- D3: **ACTIVE / UNRESOLVED**
+- full-arch prescription/strap-up mapping: later task
+- buccal tube: later after bracket placement proof
+- Three.js integration: blocked until D3 visual placement is accepted
+
+The next assistant must not mark D3 complete until the founder visually accepts the one-crown placement.
+
