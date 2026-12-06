@@ -329,3 +329,128 @@ The future Strap-Up workspace is expected to map FDI teeth to tooth-specific bra
 
 The next assistant must not mark D3 complete until the founder visually accepts the one-crown placement.
 
+
+
+---
+
+## Continuation update — 6 December 2026, founder-approved live Blender reference
+
+This section supersedes the earlier "D3 ACTIVE / UNRESOLVED" placement state above while preserving the failure history for context.
+
+### Local toolchain is now working
+
+The founder completed the local live-Blender workflow:
+
+- VS Code multi-root workspace contains:
+  - local `dentaistudy-site` clone on branch `bracketmotion`
+  - `Desktop/BracketMotion_D1`
+  - `Desktop/BracketMotion_D2`
+  - `Desktop/BracketMotion_D3`
+  - local BracketMotion `chats` folder
+- Blender 5.3 has **MCP for Blender** installed and enabled.
+- Blender MCP server is connected on `localhost:9876`.
+- Codex in VS Code can inspect and modify the live Blender scene through MCP.
+- The connection was proven by Codex enumerating the real D3 scene: **91 objects** (83 meshes, 4 cameras, 3 lights, 1 empty).
+
+For the next assistant: do not return to screenshot-only Blender scripting. The intended workflow is now **Codex = live Blender operator; ChatGPT project assistant = monitor/reviewer/product/clinical guardrail**.
+
+### Live diagnosis that resolved the blind-placement loop
+
+Codex inspected the real `h70` D3 scene directly and found:
+
+- the approved D2 bracket geometry itself was correct;
+- the defect was in the placement transform, not the bracket mesh;
+- the h70 bracket was too gingival and slightly distal;
+- the bonding pad already penetrated enamel;
+- the crown object origin was not a valid crown-center landmark because crown geometry is offset from that origin;
+- the old percentile/end-band placement logic produced the bad high/distal seat;
+- previous script-only work was therefore solving the wrong problem indirectly.
+
+This confirmed the decision to stop percentage-guessing versions such as v9/v10 and establish a manual geometric reference first.
+
+### Founder-approved FDI 11 manual reference pose — PASSED
+
+The founder visually approved the new live manual reference pose in front, oblique, profile and occlusal review views.
+
+**This gate is PASSED. D3 as a whole is still OPEN.**
+
+Approved bracket:
+- object: `BM_D3_FDI11_StandardBracket`
+- tooth: FDI 11 / `upper-right-central-incisor`
+- geometry: frozen D2 standard twin bracket; do not redesign
+- scale: `0.126330`
+
+Approved world / tooth-relative transform:
+- location: `(-4.37843, -16.94044, 0.81598)`
+- XYZ Euler rotation: `(167.971°, -0.057°, 0.673°)`
+- uniform scale: `0.126330`
+
+Movement from the h70 diagnostic:
+- origin delta: `(+0.62117, -0.60215, -1.78946)`
+- rotation change: `8.51°`
+- slot center moved approximately `1.847` reconstruction units incisally
+- slot center moved approximately `0.655` reconstruction units mesially
+
+Pad-contact sampling at the approved pose:
+- samples: `9,232`
+- median gap: `0.034` reconstruction units
+- maximum sampled penetration: `0.148`
+- largest sampled gap: `0.102`
+- profile review showed a visually seated bonding pad
+
+These are **uncalibrated reconstruction units**, not millimeters. Do not convert them into a manufacturer/clinical bracket-height claim.
+
+### Frozen local reference assets
+
+Codex preserved the approved pose without overwriting the h70 diagnostic.
+
+Local folder:
+`C:\Users\HP Elitebook 830 G7\Desktop\BracketMotion_D3`
+
+Founder-approved reference:
+- `BracketMotion_D3_FDI11_Founder_Approved_Manual_Reference.blend`
+- `BracketMotion_D3_FDI11_Founder_Approved_Manual_Reference.json`
+
+Codex reported that:
+- the original h70 file's SHA-256 hash was unchanged before vs after saving;
+- the saved reference copy was reopened independently;
+- tooth-relative/world transforms, scale, slot center, orientation axes, pad-contact measurements, and all four fixed review-camera transforms were verified;
+- the reference record is also embedded in the approved `.blend`.
+
+Treat these local files as the current gold reference for D3.
+
+### Exact status at handoff
+
+- D1: **PASSED**
+- D2: **PASSED**
+- D3 manual FDI 11 reference placement gate: **PASSED**
+- D3 reusable automatic placement logic: **NOT YET PASSED**
+- D3 overall: **OPEN**
+- full-arch tooth-specific prescription/strap-up mapping: later
+- buccal tube: later
+- Three.js integration: still blocked until D3 reproducibility is proven
+
+### Next task — do not skip this
+
+The next assistant should remain the monitor/reviewer while Codex continues as the Blender operator.
+
+Do **not** manually hunt for another good pose. The target pose now exists.
+
+Next engineering gate:
+
+1. open/use the founder-approved FDI 11 reference as the target;
+2. start from the original real FDI 11 crown + frozen D2 bracket state, not from accumulated v1-v8 patch logic;
+3. derive the cleanest deterministic tooth-relative placement method that reproduces the approved pose;
+4. preserve fixed crown-referenced review cameras;
+5. prove the method reproduces the approved transform/contact within a small explicit tolerance;
+6. deliberately change the height parameter once and prove movement is predictable and visible;
+7. return to the approved reference setting and prove it reproduces again;
+8. stop for founder visual approval before marking D3 complete.
+
+Do not encode manufacturer-specific MBT/Roth torque/angulation or millimeter heights into this gate. Those belong to the later prescription/strap-up system.
+
+### Critical rule for the next assistant
+
+Do not restart D3 from scratch, do not redesign the bracket, and do not continue blind script-version churn.
+
+**The placement target has been found and approved. The remaining D3 problem is reproducibility.**
