@@ -4,8 +4,8 @@
 
 This file is the technical handoff for the next assistant. It records the current Blender appliance-geometry work after the founder decided to stop blind script-only iteration and move the next assistant into a local VS Code + Blender MCP workflow.
 
-**D3 is NOT passed. Do not mark it complete.**
-The goal is to continue from the working D1/D2 assets and solve the one-crown bracket placement directly inside Blender with live scene inspection.
+**D3 is PASSED as of 7 December 2026.**
+The one-crown FDI 11 placement, deterministic clean-source replay and crown-relative height-response gates all passed. The next project gate is **D4 — one generic molar buccal-tube asset**.
 
 ---
 
@@ -25,7 +25,7 @@ GitHub repository:
 - `omariwest/dentaistudy-site`
 - active branch: `bracketmotion`
 - DentAIstudy `main` must remain untouched unless explicitly requested
-- latest committed project tracker before this handoff: `BracketMotion-Master-Project-Plan-v122.md`
+- current project tracker: `BracketMotion-Master-Project-Plan-v123.md`
 
 GitHub state verified on 6 Dec 2026:
 - `bracketmotion` is 552 commits ahead of `main`
@@ -454,3 +454,62 @@ Do not encode manufacturer-specific MBT/Roth torque/angulation or millimeter hei
 Do not restart D3 from scratch, do not redesign the bracket, and do not continue blind script-version churn.
 
 **The placement target has been found and approved. The remaining D3 problem is reproducibility.**
+
+
+---
+
+## Completion update — 7 December 2026 · D3 CLOSED
+
+This section supersedes all earlier open-D3 continuation instructions while preserving the failure history above.
+
+### Final accepted bracket family
+
+After D3 placement validation, the founder approved the restrained D2R2 contour refinement:
+
+- final reusable family: standard twin, left-hook twin and right-hook twin;
+- gingival silhouette remains softly contoured/tapered;
+- incisal silhouette is comparatively flatter;
+- slot, bonding base, crosshatch, depth, hooks, material language and placement geometry remain unchanged;
+- standard: **14,374 triangles**; each hook variant: **15,938 triangles**;
+- mesh/export QA passed with zero non-manifold edges, loose vertices or inconsistent winding;
+- D2R2 FDI 11 seating matched the approved D3 placement exactly across transform, slot center and all **9,232** paired pad-gap samples.
+
+**D2R2 is now the frozen bracket family.**
+
+### D3B deterministic replay — PASSED
+
+Two fresh Blender runs reproduced the founder-approved FDI 11 pose from the original case GLB and frozen bracket source.
+
+- maximum tooth-relative/world matrix-entry difference: **1.16 × 10⁻¹⁰**;
+- scale difference: **0**;
+- slot-floor-center displacement: **0**;
+- orientation-axis differences: effectively zero;
+- maximum paired pad-gap difference: **1.96 × 10⁻⁶ reconstruction units**;
+- all four fixed crown-referenced views matched visually.
+
+### D3C clinician-editable height response — PASSED
+
+The FDI 11 crown-relative height parameter was tested around the approved zero state.
+
+- **+0.60** produced **0.5999999** reconstruction units of incisal slot travel;
+- **−0.60** produced **0.5999998** reconstruction units of gingival slot travel;
+- orientation and scale remained unchanged;
+- fixed review-camera matrices remained unchanged;
+- returning to **0.00** reproduced every matrix entry, slot center, orientation axis, scale and all **9,232** pad-gap measurements exactly.
+
+These are reconstruction-space measurements, not clinical millimeters.
+
+### Final status
+
+- D1: **PASSED**
+- D2 / D2R2 final bracket family: **PASSED / FROZEN**
+- D3 manual FDI 11 reference: **PASSED**
+- D3B deterministic replay: **PASSED**
+- D3C height-response / return-to-gold: **PASSED**
+- D3 overall: **PASSED**
+- Current tracker: `BracketMotion-Master-Project-Plan-v123.md`
+- Next gate: **D4 — generic molar buccal tube**
+- D5 mixed-family placement: later
+- D6 full-arch application integration: later
+
+For the next assistant: do not reopen D3 unless a later downstream integration exposes a concrete regression. Continue from D4.
