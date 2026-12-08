@@ -1,0 +1,313 @@
+{
+  "gate": "D5B / awaiting founder review",
+  "units": "uncalibrated reconstruction units",
+  "scene": "BracketMotion_D5B_FDI13_Proof.blend",
+  "case": "C:\\Users\\HP Elitebook 830 G7\\Desktop\\BracketMotion_D3\\NEW-photo-fit-case1.glb",
+  "case_sha256": "9c0a70b4bdf0ef6ecb91dfd742ea325a13c0591f341dbac5ad26f408fa954091",
+  "FDI": 13,
+  "variant": "BM_Twin_HookRight_D2R2",
+  "bracket_source": "C:\\Users\\HP Elitebook 830 G7\\Desktop\\BracketMotion_D2\\D2R2_incisal_contour\\BracketMotion_Twin_HookRight_D2R2.glb",
+  "bracket_sha256": "975a10eb4840f2a52d70cf7e2e5ef2c5a386db754d9b3049f88688f8e864b1ce",
+  "handedness": {
+    "test": "Mean of imported vertices above bracket-local Z 17.5. Local +X is distal, +Y facial, +Z gingival.",
+    "left_local": [
+      -9.63526409,
+      8.19999987,
+      17.93469546
+    ],
+    "right_local": [
+      9.564736666413127,
+      8.199999869777466,
+      17.934695461679837
+    ],
+    "right_tip_minus_slot_in_crown_axes": [
+      1.294334546220203,
+      0.3440686204719574,
+      2.2325282275247385
+    ]
+  },
+  "frame": {
+    "origin_world": [
+      -15.839813232421875,
+      -6.834098815917969,
+      0.0785071849822998
+    ],
+    "distal": [
+      -0.6041270226377468,
+      0.7968880351209016,
+      0.0
+    ],
+    "facial": [
+      -0.7968880351209017,
+      -0.6041270226377469,
+      0.0
+    ],
+    "gingival": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "method": "Origin is FDI 13 world bounding-box midpoint. Distal is the horizontal projection of the chord from FDI 12 to 14 mesh vertex centroids. Gingival follows case superior.",
+    "neighbor_centroids_12_14": [
+      [
+        -10.96862013,
+        -11.3178979,
+        0.63060814
+      ],
+      [
+        -19.10937956,
+        -0.57963667,
+        -0.70718298
+      ]
+    ]
+  },
+  "scale": 0.126330056,
+  "matrix_world_rows": [
+    [
+      -0.06907469779253006,
+      -0.10575433820486069,
+      -0.002000660402700305,
+      -18.631250381469727
+    ],
+    [
+      0.10572165995836258,
+      -0.06910327076911926,
+      0.0026390179991722107,
+      -8.835906028747559
+    ],
+    [
+      -0.0033035653177648783,
+      -0.00023132917704060674,
+      0.12628664076328278,
+      0.07961756736040115
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "matrix_tooth_relative_rows": [
+    [
+      -0.06907469779253006,
+      -0.10575433820486069,
+      -0.002000660402700305,
+      -18.631250381469727
+    ],
+    [
+      0.10572165995836258,
+      -0.06910327076911926,
+      0.0026390179991722107,
+      -8.835906028747559
+    ],
+    [
+      -0.0033035653177648783,
+      -0.00023132917704060674,
+      0.12628664076328278,
+      0.07961756736040115
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "xyz_euler_deg": [
+    -0.10495303363195972,
+    1.4984703995323372,
+    123.15914341535354
+  ],
+  "bracket_local_axes_world_columns": [
+    [
+      -0.5467791823887522,
+      -0.8371270647636737,
+      -0.015836765656017923
+    ],
+    [
+      0.8368683823644978,
+      -0.5470054152730536,
+      0.020889860233684197
+    ],
+    [
+      -0.02615026395499956,
+      -0.0018311477576481994,
+      0.9996563462475361
+    ]
+  ],
+  "slot_floor_local": [
+    0.0,
+    4.8,
+    0.0
+  ],
+  "slot_world": [
+    -19.138871375748575,
+    -9.167601590180105,
+    0.0785071849822998
+  ],
+  "slot_crown_D_F_G": [
+    0.13350973290584567,
+    4.038712044917131,
+    0.0
+  ],
+  "facial_axis": {
+    "method": "Intersect crown triangles with midheight plane. Bisect facial-view silhouette limits along distal axis. Vertical tilt follows change of slice midpoint between heights -1 and +1.",
+    "slice_distal_limits": [
+      -3.6916891002848873,
+      3.9587085660965786
+    ],
+    "midpoint_D": 0.13350973290584567,
+    "offset_D": 0.0,
+    "enamel_at_midpoint_world": [
+      -18.44735332523577,
+      -8.643356373104938,
+      0.0785071849822998
+    ]
+  },
+  "slot_to_projected_arch_3D_deg": 4.277515623233256,
+  "contact": {
+    "method": "Uniform 0.3 bracket-local XZ grid. First intersection from lingual along local +Y, retaining bonding-side hits with Y <1. Measure pad minus frontmost enamel along crown facial axis at each transformed pad sample. Negative is penetration.",
+    "samples": 6444,
+    "min_p05_median_p95_max": [
+      -0.09582413616813135,
+      -0.039638454041814694,
+      0.03000000000000025,
+      0.07602664459692286,
+      0.10847577431317568
+    ],
+    "within_abs_0.10_count": 6373,
+    "within_abs_0.20_count": 6444,
+    "penetrating_count": 1283
+  },
+  "views": [
+    {
+      "camera": "01 Facial",
+      "frame": 1,
+      "image": "FDI13_0001.png",
+      "matrix_world_rows": [
+        [
+          0.604127049446106,
+          -3.483308219642822e-08,
+          -0.796887993812561,
+          -39.746456146240234
+        ],
+        [
+          -0.796887993812561,
+          -2.6407233733038993e-08,
+          -0.604127049446106,
+          -24.957908630371094
+        ],
+        [
+          0.0,
+          1.0,
+          -4.371138828673793e-08,
+          0.0785071849822998
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "ortho_scale": 11.600000381469727
+    },
+    {
+      "camera": "02 Distofacial oblique",
+      "frame": 2,
+      "image": "FDI13_0002.png",
+      "matrix_world_rows": [
+        [
+          -0.02606804296374321,
+          -0.1391409933567047,
+          -0.9899294376373291,
+          -45.537696838378906
+        ],
+        [
+          -0.9996601939201355,
+          0.003628346137702465,
+          0.025814298540353775,
+          -6.059669494628906
+        ],
+        [
+          -2.066949456036582e-08,
+          0.9902659058570862,
+          -0.13918830454349518,
+          -4.09713888168335
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "ortho_scale": 11.600000381469727
+    },
+    {
+      "camera": "03 Occlusal.001",
+      "frame": 3,
+      "image": "FDI13_0003.png",
+      "matrix_world_rows": [
+        [
+          -0.604127049446106,
+          0.796887993812561,
+          5.2814467466077986e-08,
+          -15.839813232421875
+        ],
+        [
+          0.796887993812561,
+          0.604127049446106,
+          -6.966616439285644e-08,
+          -6.834098815917969
+        ],
+        [
+          -8.742277657347586e-08,
+          0.0,
+          -1.0,
+          -29.921493530273438
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "ortho_scale": 11.600000381469727
+    },
+    {
+      "camera": "04 Distal profile",
+      "frame": 4,
+      "image": "FDI13_0004.png",
+      "matrix_world_rows": [
+        [
+          -0.7968880534172058,
+          -2.6407230180325314e-08,
+          -0.6041269898414612,
+          -33.963623046875
+        ],
+        [
+          -0.6041269898414612,
+          3.48330857491419e-08,
+          0.7968880534172058,
+          17.072542190551758
+        ],
+        [
+          0.0,
+          1.0,
+          -4.371138828673793e-08,
+          0.0785071849822998
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "ortho_scale": 11.600000381469727
+    }
+  ]
+}

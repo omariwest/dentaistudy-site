@@ -1,0 +1,535 @@
+{
+  "title": "Founder-approved D3 FDI 11 manual reference pose",
+  "approval_date": "2026-12-06",
+  "manual_reference_placement_gate": "PASSED",
+  "approved_by": "Founder, following visual review of the four fixed views",
+  "overall_D3_status": "ACTIVE / INCOMPLETE",
+  "reference_blend": "BracketMotion_D3_FDI11_Founder_Approved_Manual_Reference.blend",
+  "original_h70_diagnostic": {
+    "filename": "BracketMotion_D3_FDI11_Proof_h70.blend",
+    "sha256": "3531fe13ef8881613ed67af7f9584ffaa76daed0b938472477f7c0862a806b59"
+  },
+  "units": "Uncalibrated reconstruction units. Angles stored in radians unless labeled otherwise.",
+  "matrix_convention": "Row-major 4 by 4 matrices, multiplying column vectors on the left. Tooth-relative matrices map object-local points to FDI 11 object space.",
+  "crown": {
+    "object": "upper-right-central-incisor",
+    "FDI": 11,
+    "parent": "world",
+    "matrix_world": [
+      [
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "mesh_vertex_coordinates_f32le_sha256": "148f54f9c83cfd6c46073bdfb7d2661b07ee2b322752ad9b7b79676484667cbc"
+  },
+  "bracket": {
+    "object": "BM_D3_FDI11_StandardBracket",
+    "parent": "upper-right-central-incisor",
+    "asset": "BM_Twin_Standard_D2",
+    "mesh_vertex_coordinates_f32le_sha256": "df843626c206232270086013c803de33d08104c1afddb3a145b7e7066f9b826a",
+    "matrix_tooth_relative": [
+      [
+        0.12632125616073608,
+        0.0014255668502300978,
+        0.0004329128423705697,
+        -4.378427028656006
+      ],
+      [
+        0.0014844853430986404,
+        -0.1235479786992073,
+        -0.026324493810534477,
+        -16.9404354095459
+      ],
+      [
+        0.00012632127618417144,
+        0.026327751576900482,
+        -0.12355612963438034,
+        0.8159828782081604
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "matrix_world": [
+      [
+        0.12632125616073608,
+        0.0014255668502300978,
+        0.0004329128423705697,
+        -4.378427028656006
+      ],
+      [
+        0.0014844853430986404,
+        -0.1235479786992073,
+        -0.026324493810534477,
+        -16.9404354095459
+      ],
+      [
+        0.00012632127618417144,
+        0.026327751576900482,
+        -0.12355612963438034,
+        0.8159828782081604
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "matrix_basis": [
+      [
+        0.12632125616073608,
+        0.0014255668502300978,
+        0.0004329128423705697,
+        -4.378427028656006
+      ],
+      [
+        0.0014844853430986404,
+        -0.1235479786992073,
+        -0.026324493810534477,
+        -16.9404354095459
+      ],
+      [
+        0.00012632127618417144,
+        0.026327751576900482,
+        -0.12355612963438034,
+        0.8159828782081604
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "matrix_parent_inverse": [
+      [
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "location_channels": [
+      -4.378427028656006,
+      -16.9404354095459,
+      0.8159828782081604
+    ],
+    "euler_order": "XYZ",
+    "euler_radians": [
+      2.9316492080688477,
+      -0.0009999306639656425,
+      0.011751125566661358
+    ],
+    "scale_xyz": [
+      0.12633004784584045,
+      0.12633006274700165,
+      0.12633006274700165
+    ],
+    "slot_center": {
+      "landmark": "Midline center of the recessed slot floor, using the local datum from the approved review",
+      "bracket_local": [
+        0,
+        4.800000190734863,
+        0
+      ],
+      "tooth_relative": [
+        -4.371584415435791,
+        -17.533466339111328,
+        0.9423561096191406
+      ],
+      "world": [
+        -4.371584415435791,
+        -17.533466339111328,
+        0.9423561096191406
+      ]
+    },
+    "orientation_axes": {
+      "+X": {
+        "meaning": "mesiodistal slot direction toward mesial on this FDI 11",
+        "tooth_relative": [
+          0.9999303817749023,
+          0.011750848963856697,
+          0.0009999305475503206
+        ],
+        "world": [
+          0.9999303817749023,
+          0.011750848963856697,
+          0.0009999305475503206
+        ]
+      },
+      "+Y": {
+        "meaning": "facial, away from the bonding surface",
+        "tooth_relative": [
+          0.011284463107585907,
+          -0.9779776930809021,
+          0.20840449631214142
+        ],
+        "world": [
+          0.011284463107585907,
+          -0.9779776930809021,
+          0.20840449631214142
+        ]
+      },
+      "+Z": {
+        "meaning": "incisal along crown",
+        "tooth_relative": [
+          0.0034268395975232124,
+          -0.20837870240211487,
+          -0.9780421853065491
+        ],
+        "world": [
+          0.0034268395975232124,
+          -0.20837870240211487,
+          -0.9780421853065491
+        ]
+      }
+    }
+  },
+  "pad_contact": {
+    "method": "Sample the first bracket surface hit from local Y = -30 along +Y. Keep pad hits where local Y < 0 and local face normal Y < -0.5. From each world pad hit plus 8 times bracket world +Y, raycast against FDI 11 along minus that axis with a distance limit of 16. Signed gap equals (world pad point minus enamel hit) dotted with bracket world +Y. Negative indicates penetration.",
+    "local_xz_grid": {
+      "x_start": -12.25,
+      "x_stop_exclusive": 12.26,
+      "z_start": -13.2,
+      "z_stop_exclusive": 13.21,
+      "step": 0.25
+    },
+    "sample_count": 9232,
+    "penetrating_samples": 2733,
+    "within_0_1_units_count": 9138,
+    "signed_gap_5th_percentile": -0.06002889894020882,
+    "median_signed_gap": 0.03444035656821143,
+    "signed_gap_95th_percentile": 0.07905892365251929,
+    "maximum_penetration": 0.14786192064093484,
+    "maximum_penetration_at_local_xz": [
+      10.5,
+      -10.95
+    ],
+    "maximum_gap": 0.10239071187970694,
+    "maximum_gap_at_local_xz": [
+      0,
+      -1.6999999999999993
+    ]
+  },
+  "review": {
+    "active_camera": "BM_D3_Camera_front",
+    "resolution_xy": [
+      900,
+      700
+    ],
+    "resolution_percentage": 100,
+    "pixel_aspect_xy": [
+      1,
+      1
+    ],
+    "cameras": {
+      "front": {
+        "object": "BM_D3_Camera_front",
+        "parent": "upper-right-central-incisor",
+        "matrix_world": [
+          [
+            1,
+            0,
+            0,
+            -4.400000095367432
+          ],
+          [
+            0,
+            -1.6292068494294654e-07,
+            -1,
+            -39.279998779296875
+          ],
+          [
+            0,
+            1,
+            -1.6292068494294654e-07,
+            1.1200000047683716
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "matrix_tooth_relative": [
+          [
+            1,
+            0,
+            0,
+            -4.400000095367432
+          ],
+          [
+            0,
+            -1.6292068494294654e-07,
+            -1,
+            -39.279998779296875
+          ],
+          [
+            0,
+            1,
+            -1.6292068494294654e-07,
+            1.1200000047683716
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "projection": "ORTHO",
+        "ortho_scale": 14.100000381469727,
+        "shift": [
+          0,
+          0
+        ],
+        "clip": [
+          0.10000000149011612,
+          1000
+        ]
+      },
+      "oblique": {
+        "object": "BM_D3_Camera_oblique",
+        "parent": "upper-right-central-incisor",
+        "matrix_world": [
+          [
+            0.7904150485992432,
+            0.06022996827960014,
+            0.6096035242080688,
+            11.449689865112305
+          ],
+          [
+            0.6125717163085938,
+            -0.07771614193916321,
+            -0.7865850925445557,
+            -33.7312126159668
+          ],
+          [
+            3.741644860610904e-08,
+            0.9951545596122742,
+            -0.09832318127155304,
+            -1.4364017248153687
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "matrix_tooth_relative": [
+          [
+            0.7904150485992432,
+            0.06022996827960014,
+            0.6096035242080688,
+            11.449689865112305
+          ],
+          [
+            0.6125717163085938,
+            -0.07771614193916321,
+            -0.7865850925445557,
+            -33.7312126159668
+          ],
+          [
+            3.741644860610904e-08,
+            0.9951545596122742,
+            -0.09832318127155304,
+            -1.4364017248153687
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "projection": "ORTHO",
+        "ortho_scale": 14.100000381469727,
+        "shift": [
+          0,
+          0
+        ],
+        "clip": [
+          0.10000000149011612,
+          1000
+        ]
+      },
+      "profile": {
+        "object": "BM_D3_Camera_profile",
+        "parent": "upper-right-central-incisor",
+        "matrix_world": [
+          [
+            -4.371138828673793e-08,
+            4.371138828673793e-08,
+            1,
+            21.600000381469727
+          ],
+          [
+            1,
+            1.910685676922942e-15,
+            4.371138828673793e-08,
+            -13.279999732971191
+          ],
+          [
+            0,
+            1,
+            -4.371138828673793e-08,
+            1.1200000047683716
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "matrix_tooth_relative": [
+          [
+            -4.371138828673793e-08,
+            4.371138828673793e-08,
+            1,
+            21.600000381469727
+          ],
+          [
+            1,
+            1.910685676922942e-15,
+            4.371138828673793e-08,
+            -13.279999732971191
+          ],
+          [
+            0,
+            1,
+            -4.371138828673793e-08,
+            1.1200000047683716
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "projection": "ORTHO",
+        "ortho_scale": 14.100000381469727,
+        "shift": [
+          0,
+          0
+        ],
+        "clip": [
+          0.10000000149011612,
+          1000
+        ]
+      },
+      "occlusal": {
+        "object": "BM_D3_Camera_occlusal",
+        "parent": "upper-right-central-incisor",
+        "matrix_world": [
+          [
+            1,
+            0,
+            0,
+            -4.400000095367432
+          ],
+          [
+            0,
+            -0.9723873138427734,
+            -0.23337280750274658,
+            -19.34769630432129
+          ],
+          [
+            0,
+            0.23337280750274658,
+            -0.9723873138427734,
+            -24.162067413330078
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "matrix_tooth_relative": [
+          [
+            1,
+            0,
+            0,
+            -4.400000095367432
+          ],
+          [
+            0,
+            -0.9723873138427734,
+            -0.23337280750274658,
+            -19.34769630432129
+          ],
+          [
+            0,
+            0.23337280750274658,
+            -0.9723873138427734,
+            -24.162067413330078
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "projection": "ORTHO",
+        "ortho_scale": 14.100000381469727,
+        "shift": [
+          0,
+          0
+        ],
+        "clip": [
+          0.10000000149011612,
+          1000
+        ]
+      }
+    }
+  }
+}
