@@ -1,0 +1,177 @@
+{
+  "reference": {
+    "file": "C:\\Users\\HP Elitebook 830 G7\\Desktop\\BracketMotion_D2\\D2R2_incisal_contour\\BracketMotion_D2R2_Master.blend",
+    "object": "BM_Twin_Standard_D2R2",
+    "dimensions_XYZ": [
+      24.5,
+      15.68473,
+      26.4
+    ],
+    "slot_floor": [
+      0.0,
+      4.8,
+      0.0
+    ],
+    "slot_walls": [
+      [
+        10.0,
+        8.0,
+        -2.8
+      ],
+      [
+        10.0,
+        8.0,
+        2.8
+      ]
+    ],
+    "along_X_at_Y8_Z0": null,
+    "material": "BracketMotion_Satin_Steel",
+    "base_color": [
+      0.7400000095367432,
+      0.7200000286102295,
+      0.699999988079071,
+      1.0
+    ],
+    "metallic": 1.0,
+    "roughness": 0.23999999463558197,
+    "polarity_source": "BracketMotion_D3_FDI11_Founder_Approved_Manual_Reference.json"
+  },
+  "scope": "D4A standalone founder review",
+  "blender_local": {
+    "axis": "+X toward mesial entry",
+    "facial": "+Y",
+    "occlusal": "+Z",
+    "lumen_center": [
+      0.0,
+      6.8,
+      0.0
+    ],
+    "hook_root": [
+      -6.65,
+      7.2,
+      -5.45
+    ],
+    "hook_tip": [
+      -13.2,
+      9,
+      -11.65
+    ],
+    "hook_direction": "Distogingival from distal support, slight facial sweep and short occlusal return."
+  },
+  "gltf_local": {
+    "lumen_axis": [
+      1,
+      0,
+      0
+    ],
+    "facial": [
+      0,
+      0,
+      -1
+    ],
+    "occlusal": [
+      0,
+      1,
+      0
+    ],
+    "anchor_node": "D5_Lumen_Center",
+    "anchor_translation": [
+      0,
+      0,
+      -6.800000190734863
+    ]
+  },
+  "dimensions_XYZ": [
+    37.38083,
+    17.31058,
+    23.87026
+  ],
+  "ratio_to_D2R2_standard_XYZ": [
+    1.5257,
+    1.1037,
+    0.9042
+  ],
+  "master_mesh": {
+    "before_weld_nonmanifold": 0,
+    "vertices": 11750,
+    "triangles": 23500,
+    "components": 1,
+    "euler": 0,
+    "nonmanifold": 0,
+    "inconsistent_winding": 0,
+    "loose_vertices": 0,
+    "degenerate_triangles": 0,
+    "nonadjacent_intersections": 0,
+    "signed_volume": 4265.0111,
+    "clear_rays_from_minus_X": 81,
+    "clear_rays_from_plus_X": 81,
+    "rays_each_way": 81,
+    "wall_distances_plusY_minusY_plusZ_minusZ": {
+      "-12": [
+        3.16,
+        3.16,
+        2.8,
+        2.8
+      ],
+      "0": [
+        3.16,
+        3.16,
+        2.8,
+        2.8
+      ],
+      "12": [
+        3.16,
+        3.16,
+        2.8,
+        2.8
+      ]
+    }
+  },
+  "glb_roundtrip": {
+    "before_weld_nonmanifold": 0,
+    "vertices": 11750,
+    "triangles": 23500,
+    "components": 1,
+    "euler": 0,
+    "nonmanifold": 0,
+    "inconsistent_winding": 0,
+    "loose_vertices": 0,
+    "degenerate_triangles": 0,
+    "nonadjacent_intersections": 0,
+    "signed_volume": 4265.0111,
+    "clear_rays_from_minus_X": 81,
+    "clear_rays_from_plus_X": 81,
+    "rays_each_way": 81,
+    "wall_distances_plusY_minusY_plusZ_minusZ": {
+      "-12": [
+        3.16,
+        3.16,
+        2.8,
+        2.8
+      ],
+      "0": [
+        3.16,
+        3.16,
+        2.8,
+        2.8
+      ],
+      "12": [
+        3.16,
+        3.16,
+        2.8,
+        2.8
+      ]
+    }
+  },
+  "gltf_material": {
+    "baseColorFactor": [
+      0.7400000095367432,
+      0.7200000286102295,
+      0.699999988079071,
+      1
+    ],
+    "roughnessFactor": 0.23999999463558197
+  },
+  "glb_sha256": "1269ef9d178b2e5f1d3318f0db258f03383f305dde0e83ce21f3c432e883eb55",
+  "glb_bytes": 424468
+}
