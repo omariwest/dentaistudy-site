@@ -1,0 +1,347 @@
+﻿"""Blender 5.3: blender -b --factory-startup --python-exit-code 1 --python build.py"""
+import bpy, bmesh, json, math, hashlib
+import numpy as np
+from pathlib import Path
+from mathutils import Vector, Matrix
+from math import sin, cos, pi
+
+out = Path(__file__).resolve().parent
+d2 = out.parent
+proof = d2.parent / 'BracketMotion_D3/D5B_FDI13'
+ref = json.loads((proof/'FDI13_Placement.json').read_text())
+qa = {'gate':'D2R3A-R1 / founder review'}
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version = 0
+
+def mesh(name, verts, faces):
+    data = bpy.data.meshes.new(name)
+    data.from_pydata(verts, [], faces)
+    data.update()
+    bm = bmesh.new()
+    bm.from_mesh(data)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.to_mesh(data)
+    bm.free()
+    o = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(o)
+    return o
+
+def activate(o):
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+
+def unite(a,b):
+    activate(a)
+    mod = a.modifiers.new('Continuous metal', 'BOOLEAN')
+    mod.operation='UNION'
+    mod.solver='EXACT'
+    mod.object=b
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(b,do_unlink=True)
+
+# Rounded footprint, with intersecting diagonal channels physically cut into
+# the bonding surface. Both longitudinal and transverse cambers are continuous.
+def basal(x,z):
+    return -1.86 - .013*x*x - .0038*z*z + .021*z - .0022*x*z
+
+def pad():
+    n,m=100,128
+    verts=[]
+    faces=[]
+    for layer in range(2):
+        for j in range(m+1):
+            v=2*j/m-1
+            z=14.4*v
+            w=10.65
+            if abs(z)>11.6:
+                w-=2.8-math.sqrt(max(0,2.8**2-(abs(z)-11.6)**2))
+            for i in range(n+1):
+                u=2*i/n-1
+                x=u*w+.034*z
+                # Rounded perimeter rim retains a clean outline.
+                fade=min(1,(1-abs(u))*14,(1-abs(v))*17)
+                channels=max(((1+cos(2*pi*(x+s*.66*z)/2.05))/2)**4 for s in (-1,1))
+                y=basal(x,z)+(.40*channels*fade if layer==0 else 1.24+.022*z)
+                verts.append((x,y,z))
+    stride=(m+1)*(n+1)
+    for j in range(m):
+        for i in range(n):
+            a=j*(n+1)+i
+            face=[a,a+1,a+n+2,a+n+1]
+            faces.extend([face,[k+stride for k in reversed(face)]])
+    boundary=list(range(n+1))+[j*(n+1)+n for j in range(1,m+1)]+list(range(stride-2,m*(n+1)-1,-1))+[j*(n+1) for j in range(m-1,0,-1)]
+    for a,b in zip(boundary,boundary[1:]+boundary[:1]):
+        faces.append([a,b,b+stride,a+stride])
+    return mesh('Compound pad',verts,faces)
+
+def loft(name,rings):
+    n=len(rings[0])
+    faces=[list(reversed(range(n)))]
+    for k in range(len(rings)-1):
+        for i in range(n):
+            j=(i+1)%n
+            faces.append([k*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i])
+    if name=='Tapered pedestal':
+        # The pedestal foot follows the convex pad. A fan through the ridge
+        # keeps every chord buried in the pad without crossing its lands.
+        center_index=len(rings)*n
+        faces[:1]=[[center_index,(i+1)%n,i] for i in range(n)]
+        rings=rings+[[(0,basal(0,0)+.78,0)]]
+        top_index=(len(rings)-2)*n
+    else:
+        top_index=(len(rings)-1)*n
+    faces.append(list(range(top_index,top_index+n)))
+    return mesh(name,[p for ring in rings for p in ring],faces)
+
+shear=.067
+def ring(cx,half,low,high,r,y,shape=0):
+    pts=[]
+    for dx,dz,angle in [(1,1,0),(-1,1,90),(-1,-1,180),(1,-1,270)]:
+        for k in range(9):
+            t=math.radians(angle+90*k/8)
+            x=cx+dx*(half-r)+r*cos(t)
+            z=(high-r if dz==1 else low+r)+r*sin(t)
+            weight=max(0,min(1,(z-low)/(high-low)))
+            if shape==1:
+                z-=weight*1.45*((x-cx)/half)**2
+            if shape==-1:
+                z+=(1-weight)*.20*((x-cx)/half)**2
+            pts.append((x+shear*z,y(x,z) if callable(y) else y,z))
+        # Sample the long crest itself so gingival convexity survives meshing.
+        if angle in (0,180):
+            for f in np.linspace(0,1,17)[1:-1]:
+                x=cx+dx*(half-r)*(1-2*f)
+                z=high if dz==1 else low
+                if shape==1 and dz==1:
+                    z-=1.45*((x-cx)/half)**2
+                if shape==-1 and dz==-1:
+                    z+=.20*((x-cx)/half)**2
+                pts.append((x+shear*z,y(x,z) if callable(y) else y,z))
+    return pts
+
+right=pad()
+# Underbody terminates inside the contoured pad, leaving its underside intact.
+core=loft('Tapered pedestal',[
+    ring(0,8.35,-9.5,9.2,2.0,lambda x,z:basal(x+shear*z,z)+.78),
+    ring(0,8.45,-9.6,9.4,1.9,1.1),
+    ring(0,9.45,-8.2,8.4,1.0,4.50),
+    ring(0,9.30,-8.05,8.25,.9,4.8)])
+unite(right,core)
+for side in (-1,1):
+    cx=5.79*side
+    for sign in (-1,1):
+        rings=[]
+        for y,half,inner,outer,r in [(4.31,3.38,2.82,8.05,.48),(5.45,3.48,2.82,8.9,.52),
+                                     (6.96,3.84,2.82,12.85,.67),(7.56,4.0,2.82,13.48,.72),
+                                     (8.81,4.0,2.82,13.48,.72),(9.24,3.86,2.95,13.32,.71),
+                                     (9.42,3.58,3.18,13.04,.70)]:
+            low,high=(inner,outer) if sign==1 else (-outer,-inner)
+            rings.append(ring(cx,half,low,high,r,y,sign))
+        unite(right,loft('Tie wing',rings))
+
+# Smooth swept, tapered neck with a rounded terminal, on the gingival wing.
+rings=[]
+for t in np.linspace(0,1,34):
+    c=Vector((6.40+3.65*t*t,7.66-.80*sin(pi*t),10.5+7.32*t))
+    tangent=Vector((7.3*t,-.80*pi*cos(pi*t),7.32)).normalized()
+    u=tangent.cross(Vector((0,1,0))).normalized()
+    v=tangent.cross(u)
+    radius=float(1.17-.20*sin(pi*t)+.37*t**4)
+    rings.append([c+radius*(cos(a)*u+sin(a)*v) for a in np.arange(32)*2*pi/32])
+for phi in np.linspace(.15,pi/2-.02,10):
+    rings.append([c+radius*(sin(phi)*tangent+cos(phi)*(cos(a)*u+sin(a)*v)) for a in np.arange(32)*2*pi/32])
+unite(right,loft('Gingival hook',rings))
+
+reference=d2/'D2R2_incisal_contour/BracketMotion_Twin_HookRight_D2R2.glb'
+def load(f):
+    bpy.ops.import_scene.gltf(filepath=str(f))
+    return next(o for o in bpy.context.selected_objects if o.type=='MESH')
+sample=load(reference)
+right.data.materials.clear()
+right.data.materials.append(sample.active_material)
+for poly in right.data.polygons:
+    poly.material_index=0
+bpy.data.objects.remove(sample,do_unlink=True)
+# Angle-based shading keeps the slot lips crisp and blends round edges.
+activate(right)
+bpy.ops.object.shade_smooth_by_angle(angle=math.radians(32))
+for poly in right.data.polygons:
+    if poly.normal.y > .99999 and poly.center.y > 4.7:
+        poly.use_smooth=False
+right.name='Canine patient Right D2R3A-R1'
+left=right.copy()
+left.data=right.data.copy()
+bpy.context.collection.objects.link(left)
+left.data.transform(Matrix.Diagonal((-1,1,1,1)))
+left.data.flip_normals()
+left.name='Canine patient Left D2R3A-R1'
+def coords(o):
+    a=np.empty(len(o.data.vertices)*3,np.float32)
+    o.data.vertices.foreach_get('co',a)
+    return a.reshape(-1,3)
+def hit(o,x,y,z,d):
+    ok,p,_,_=o.ray_cast((x,y,z),d)
+    assert ok,(x,y,z,d)
+    return p
+qa['variants']={}
+for hand,o in [('Right',right),('Left',left)]:
+    activate(o)
+    bpy.context.view_layer.update()
+    bm=bmesh.new()
+    bm.from_mesh(o.data)
+    non=sum(not e.is_manifold for e in bm.edges)
+    winding=sum(not e.is_contiguous for e in bm.edges)
+    loose=sum(not v.link_faces for v in bm.verts)
+    seen=set()
+    stack=[bm.verts[:][0]]
+    while stack:
+        v=stack.pop()
+        if v in seen: continue
+        seen.add(v)
+        stack.extend(e.other_vert(v) for e in v.link_edges if e.other_vert(v) not in seen)
+    assert len(seen)==len(bm.verts) and not(non or winding or loose)
+    bm.free()
+    o.data.calc_loop_triangles()
+    areas=[t.area for t in o.data.loop_triangles]
+    assert min(areas)>0
+    f=out/f'Canine_{hand}.glb'
+    bpy.ops.export_scene.gltf(filepath=str(f),export_format='GLB',use_selection=True)
+    copy=load(f)
+    copy.data.calc_loop_triangles()
+    assert copy.active_material and copy.active_material.name.startswith("BracketMotion_Satin_Steel")
+    qa["steel"]=dict(metallic=copy.active_material.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value,
+                     roughness=copy.active_material.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value)
+    assert min(t.area for t in copy.data.loop_triangles)>0
+    assert len(areas)==len(copy.data.loop_triangles)
+    assert set(map(tuple,coords(o)))==set(map(tuple,coords(copy)))
+    assert np.allclose(np.array(copy.matrix_world),np.eye(4))
+    bpy.data.objects.remove(copy,do_unlink=True)
+    qa['variants'][hand]=dict(triangles=len(areas),min_triangle_area=min(areas),nonmanifold_edges=non,
+        winding_errors=winding,loose_vertices=loose,connected_shells=1,round_trip_positions_triangles_identity=True,
+        sha256=hashlib.sha256(f.read_bytes()).hexdigest())
+assert np.array_equal(coords(left),coords(right)*[-1,1,1])
+# Measure off the side wall away from the hook, at equal depth on opposite wings.
+p0=hit(right,-30,8,-8,(1,0,0))
+p1=hit(right,-30,8,8,(1,0,0))
+slot=[hit(right,x,30,0,(0,-1,0)) for x in (-7,7)]
+wall=p1-p0
+slotdir=slot[1]-slot[0]
+qa['tip']=dict(wall_points=[list(p0),list(p1)],slot_floor_points=[list(p) for p in slot],
+    wall_to_slot_degrees=math.degrees(wall.angle(slotdir)),departure_from_square_deg=90-math.degrees(wall.angle(slotdir)))
+qa['pad_land_sag_local']={'at_x_plus_minus_9_z0':basal(0,0)-basal(9,0),'at_z_plus_minus_12_mean_x0':basal(0,0)-(basal(0,12)+basal(0,-12))/2}
+qa['floor_to_pad_land_depth_at_x0']={str(z):4.8-basal(0,z) for z in [-10,0,10]}
+qa['slot_clearance_local_at_y8']=abs(hit(right,5.8,8,0,(0,0,1)).z-hit(right,5.8,8,0,(0,0,-1)).z)
+
+def aim(o,p):
+    o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
+def render(sc,path,w=760,h=760):
+    sc.render.engine='CYCLES'
+    sc.cycles.samples=16
+    sc.cycles.use_denoising=True
+    sc.render.resolution_x=w
+    sc.render.resolution_y=h
+    sc.render.resolution_percentage=100
+    sc.render.image_settings.file_format='PNG'
+    sc.render.filepath=str(out/(path+'.png'))
+    bpy.ops.render.render(write_still=True)
+sc=bpy.context.scene
+sc.world=bpy.data.worlds.new('Studio')
+sc.world.use_nodes=True
+sc.world.node_tree.nodes['Background'].inputs[0].default_value=(.28,.32,.39,1)
+for pos,w,size in [((16,40,44),52000,38),((-37,31,5),30000,28),((18,-32,37),53000,32),((-30,-32,-13),19000,25)]:
+    bpy.ops.object.light_add(type='AREA',location=pos)
+    o=bpy.context.object
+    o.data.energy=w
+    o.data.size=size
+    aim(o,(0,0,0))
+bpy.ops.object.camera_add()
+cam=bpy.context.object
+sc.camera=cam
+cam.data.type='ORTHO'
+cam.data.clip_end=300
+def camera(vec,scale):
+    cam.location=Vector((0,2,2))+Vector(vec).normalized()*88
+    aim(cam,(0,2,2))
+    cam.data.ortho_scale=scale
+camera((.52,1,.25),76)
+left.location.x=-16
+right.location.x=16
+activate(right)
+bpy.data.texts.load(__file__)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Canine_Master.blend'))
+left.hide_render=True
+right.location.x=0
+for name,vec in [('Front',(0,1,0)),('Oblique',(.54,1,.27)),('Distal_profile',(1,.025,.01)),('Bonding_base',(.53,-1,.35))]:
+    camera(vec,39)
+    render(sc,name)
+old=load(d2/'D2R3A_Canine/BracketMotion_Canine_Right_D2R3A.glb')
+camera((0,1,0),68)
+old.location.x=16
+right.location.x=-16
+render(sc,'Comparison_left_rejected_right_redesign',960,600)
+
+bpy.ops.wm.open_mainfile(filepath=str(proof/ref['scene']),load_ui=False,use_scripts=False)
+sc=bpy.context.scene
+o=bpy.data.objects[ref['variant']]
+new=load(out/'Canine_Right.glb')
+o.data=new.data
+o.name='Canine Right D2R3A-R1'
+bpy.data.objects.remove(new,do_unlink=True)
+bpy.context.view_layer.update()
+tooth=bpy.data.objects['upper-right-canine']
+facial=Vector(ref['frame']['facial'])
+inverse=tooth.matrix_world.inverted()
+def gaps():
+    vals=[]
+    missed=0
+    for x in np.arange(-11.5,11.51,.3):
+        for z in np.arange(-14.4,14.41,.3):
+            ok,p,_,_=o.ray_cast((x,-30,z),(0,1,0))
+            if not ok or p.y>basal(x,z)+.42: continue
+            assert p.y>=basal(x,z)-.005, (x,z,p.y,basal(x,z))
+            world=o.matrix_world@p
+            ok,e,_,_=tooth.ray_cast(inverse@(world+10*facial),inverse.to_3x3()@(-facial))
+            if ok: vals.append((world-tooth.matrix_world@e).dot(facial))
+            else: missed+=1
+    assert not missed
+    return np.array(vals)
+# Pivot at the approved slot datum to align the slanted wing reference
+# with the D5B long-axis direction, then solve facial-only seating.
+pivot=Vector((0,4.8,0))
+o.matrix_world=o.matrix_world @ Matrix.Translation(pivot) @ Matrix.Rotation(-math.atan(shear),4,'Y') @ Matrix.Translation(-pivot)
+bpy.context.view_layer.update()
+before=gaps()
+# Seat the lowest sampled retention land at enamel, preserving both
+# facial-view coordinates and the approved slot heading.
+shift=.0002-float(np.min(before))
+m=o.matrix_world.copy()
+m.translation+=shift*facial
+o.matrix_world=m
+bpy.context.view_layer.update()
+after=gaps()
+slot=o.matrix_world@Vector((0,4.8,0))
+delta=slot-Vector(ref['slot_world'])
+tip=coords(o)[np.argmax(coords(o)[:,2])]
+hook=o.matrix_world@Vector(tip)-slot
+proj=lambda d:{k:d.dot(Vector(ref['frame'][k])) for k in ('distal','facial','gingival')}
+qa['proof']=dict(case_sha256=ref['case_sha256'],units=ref['units'],method='Uniform 0.3 local XZ grid, first hit within bonding-surface relief envelope, signed pad minus enamel along D5B crown facial axis. Seat first sampled land at +0.0002 reconstruction units.',samples=len(after),
+    preseat_min_median_max=np.percentile(before,[0,50,100]).tolist(),facial_translation=shift,
+    min_p05_median_p95_max=np.percentile(after,[0,5,50,95,100]).tolist(),within_abs_010=int(sum(abs(after)<=.1)),penetrating=int(sum(after<0)),
+    wing_reference_to_D5B_long_axis_deg=math.degrees((o.matrix_world.to_3x3()@wall).angle(Matrix(ref['matrix_world_rows']).to_3x3()@Vector((0,0,1)))),slot_world=list(slot),target_offset=proj(delta),hook_minus_slot=proj(hook),world_matrix=[list(r) for r in o.matrix_world],
+    slot_to_arch_deg=math.degrees((o.matrix_world.to_3x3()@Vector((1,0,0))).angle(Vector(ref['frame']['distal']))))
+assert max(abs(proj(delta)[k]) for k in ('distal','gingival'))<.00001
+assert min(proj(hook)[k] for k in ('distal','gingival'))>0
+(out/'QA.json').write_text(json.dumps(qa,indent=2))
+sc.timeline_markers.clear()
+sc.camera=bpy.data.objects['01 Facial']
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'FDI13_Proof.blend'))
+for i,view in enumerate(ref['views']):
+    sc.camera=bpy.data.objects[view['camera']]
+    render(sc,'FDI13_'+['Facial','Oblique','Occlusal','Profile'][i],760,640)
+
+
+
+
+
+

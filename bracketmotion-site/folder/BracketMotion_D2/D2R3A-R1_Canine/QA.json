@@ -1,0 +1,131 @@
+{
+  "gate": "D2R3A-R1 / founder review",
+  "variants": {
+    "Right": {
+      "triangles": 46328,
+      "min_triangle_area": 1.0372973591188384e-08,
+      "nonmanifold_edges": 0,
+      "winding_errors": 0,
+      "loose_vertices": 0,
+      "connected_shells": 1,
+      "round_trip_positions_triangles_identity": true,
+      "sha256": "d392554cc189aade9e4c82c1c80ff008a61756b3e1f1f63d8f746ddadb071265"
+    },
+    "Left": {
+      "triangles": 46328,
+      "min_triangle_area": 1.0372973591188384e-08,
+      "nonmanifold_edges": 0,
+      "winding_errors": 0,
+      "loose_vertices": 0,
+      "connected_shells": 1,
+      "round_trip_positions_triangles_identity": true,
+      "sha256": "43fead39148d071815de7276adb7dc30ee6801cb108fdf81924ba6a106cec1d7"
+    }
+  },
+  "steel": {
+    "metallic": 1.0,
+    "roughness": 0.23999999463558197
+  },
+  "tip": {
+    "wall_points": [
+      [
+        -10.32600212097168,
+        8.0,
+        -8.0
+      ],
+      [
+        -9.253999710083008,
+        8.0,
+        8.0
+      ]
+    ],
+    "slot_floor_points": [
+      [
+        -7.0,
+        4.799999237060547,
+        0.0
+      ],
+      [
+        7.0,
+        4.799999237060547,
+        0.0
+      ]
+    ],
+    "wall_to_slot_degrees": 86.16690034226701,
+    "departure_from_square_deg": 3.833099657732987
+  },
+  "pad_land_sag_local": {
+    "at_x_plus_minus_9_z0": 1.0530000000000002,
+    "at_z_plus_minus_12_mean_x0": 0.5471999999999999
+  },
+  "floor_to_pad_land_depth_at_x0": {
+    "-10": 7.25,
+    "0": 6.66,
+    "10": 6.83
+  },
+  "slot_clearance_local_at_y8": 5.639999866485596,
+  "proof": {
+    "case_sha256": "9c0a70b4bdf0ef6ecb91dfd742ea325a13c0591f341dbac5ad26f408fa954091",
+    "units": "uncalibrated reconstruction units",
+    "method": "Uniform 0.3 local XZ grid, first hit within bonding-surface relief envelope, signed pad minus enamel along D5B crown facial axis. Seat first sampled land at +0.0002 reconstruction units.",
+    "samples": 6737,
+    "preseat_min_median_max": [
+      0.003152894088998437,
+      0.04572967253625393,
+      0.12371286377310753
+    ],
+    "facial_translation": -0.002952894088998437,
+    "min_p05_median_p95_max": [
+      0.0001993251353269443,
+      0.011686631944030523,
+      0.042776104994118214,
+      0.07704173065721989,
+      0.12075958400964737
+    ],
+    "within_abs_010": 6703,
+    "penetrating": 0,
+    "wing_reference_to_D5B_long_axis_deg": 0.0,
+    "slot_world": [
+      -19.136518478393555,
+      -9.165817260742188,
+      0.0785071849822998
+    ],
+    "target_offset": {
+      "distal": -7.683411240577698e-09,
+      "facial": -0.0029535688227042556,
+      "gingival": 0.0
+    },
+    "hook_minus_slot": {
+      "distal": 1.1929813027381897,
+      "facial": 0.28894102573394775,
+      "gingival": 2.494716167449951
+    },
+    "world_matrix": [
+      [
+        -0.06905393302440643,
+        -0.10575433820486069,
+        0.0026214648969471455,
+        -18.628896713256836
+      ],
+      [
+        0.10566159337759018,
+        -0.06910327821969986,
+        -0.004434390924870968,
+        -8.834121704101562
+      ],
+      [
+        0.005146106705069542,
+        -0.0002313301811227575,
+        0.12622499465942383,
+        0.07961756736040115
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "slot_to_arch_deg": 4.630412342141547
+  }
+}

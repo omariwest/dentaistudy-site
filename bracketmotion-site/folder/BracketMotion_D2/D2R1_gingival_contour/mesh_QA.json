@@ -1,0 +1,59 @@
+{
+  "Standard": {
+    "vertices": 7189,
+    "triangles": 14374,
+    "nonmanifold": 0,
+    "loose_vertices": 0,
+    "inconsistent_winding": 0,
+    "moved_vertices": 226,
+    "max_z_relief": 0.9499998092651367,
+    "changed_before_min": [
+      -12.199999809265137,
+      5.0,
+      -13.199999809265137
+    ],
+    "changed_before_max": [
+      12.199999809265137,
+      10.702288627624512,
+      -12.17015552520752
+    ]
+  },
+  "HookLeft": {
+    "vertices": 7971,
+    "triangles": 15938,
+    "nonmanifold": 0,
+    "loose_vertices": 0,
+    "inconsistent_winding": 0,
+    "moved_vertices": 226,
+    "max_z_relief": 0.9499998092651367,
+    "changed_before_min": [
+      -12.199999809265137,
+      5.0,
+      -13.199999809265137
+    ],
+    "changed_before_max": [
+      12.199999809265137,
+      10.702288627624512,
+      -12.17015552520752
+    ]
+  },
+  "HookRight": {
+    "vertices": 7971,
+    "triangles": 15938,
+    "nonmanifold": 0,
+    "loose_vertices": 0,
+    "inconsistent_winding": 0,
+    "moved_vertices": 226,
+    "max_z_relief": 0.9499998092651367,
+    "changed_before_min": [
+      -12.199999809265137,
+      5.0,
+      -13.199999809265137
+    ],
+    "changed_before_max": [
+      12.199999809265137,
+      10.702288627624512,
+      -12.17015552520752
+    ]
+  }
+}
