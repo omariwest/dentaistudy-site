@@ -1,5 +1,0 @@
-BracketMotion D1 mesh QA
-Visual assets only; dimensions/prescriptions are not clinically calibrated.
-
-{'name': 'BM_Twin_Standard_D1', 'vertices': 4543, 'edges': 8964, 'polygons': 4423, 'triangles': 9082, 'non_manifold_edges': 0, 'loose_vertices': 0}
-{'name': 'BM_Twin_Hooked_D1', 'vertices': 5325, 'edges': 10511, 'polygons': 5188, 'triangles': 10646, 'non_manifold_edges': 0, 'loose_vertices': 0}
