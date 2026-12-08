@@ -1,0 +1,190 @@
+{
+  "gate": "D2R3B / founder review pending",
+  "case_sha256": "9c0a70b4bdf0ef6ecb91dfd742ea325a13c0591f341dbac5ad26f408fa954091",
+  "body_source_sha256": "221be003c10e33356d11857cf241f412410b82ec8aea7dd749a09aa4f930c8ff",
+  "units": "Body and hook in bracket-local units. Seating in uncalibrated case units.",
+  "proof": {
+    "14": {
+      "export_sha256": "19b2079a8a1ec253838f57cc068c3caf7e59288f8ef065b374c0f56910fa4a20",
+      "scale": 0.126330056,
+      "centering_method": "Mid-height crown section mesiodistal silhouette midpoint, projected onto facial enamel along horizontal facial normal.",
+      "enamel_target": [
+        -22.765369415283203,
+        -2.282590866088867,
+        -0.6392927169799805
+      ],
+      "world_matrix": [
+        [
+          -0.05672558397054672,
+          -0.11212781816720963,
+          -0.012994135729968548,
+          -23.081865310668945
+        ],
+        [
+          0.1128782331943512,
+          -0.05634847283363342,
+          -0.006530045531690121,
+          -2.375591516494751
+        ],
+        [
+          1.1832178570259089e-09,
+          -0.014542661607265472,
+          0.1254902333021164,
+          -0.5722801089286804
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "distal_center_error": 3.2782554626464844e-07,
+      "vertical_center_error": 0.0,
+      "slot_to_arch_deg": 3.7401198026688913,
+      "hook_distal_gingival": [
+        0.9641051590442657,
+        2.258528709411621
+      ],
+      "samples": 5340,
+      "gap_method": "0.3 local XZ grid, first base hit below Y=0, pad minus enamel along horizontal facial direction, includes retention relief.",
+      "min_p05_median_p95_max": [
+        0.0014250886597437784,
+        0.029247968038544056,
+        0.07110225316137075,
+        0.09820736553519965,
+        0.1131750363856554
+      ],
+      "rear_vertices_checked": 4123,
+      "rear_vertex_min": 0.0001994763224502094,
+      "within_010": 5141,
+      "penetrating": 0
+    },
+    "15": {
+      "export_sha256": "19b2079a8a1ec253838f57cc068c3caf7e59288f8ef065b374c0f56910fa4a20",
+      "scale": 0.126330056,
+      "centering_method": "Mid-height crown section mesiodistal silhouette midpoint, projected onto facial enamel along horizontal facial normal.",
+      "enamel_target": [
+        -25.329849243164062,
+        3.773355484008789,
+        -1.001236915588379
+      ],
+      "world_matrix": [
+        [
+          -0.04336947202682495,
+          -0.11734012514352798,
+          -0.017597462981939316,
+          -25.60064125061035
+        ],
+        [
+          0.1186523288488388,
+          -0.04288983717560768,
+          -0.0064321765676140785,
+          3.636279582977295
+        ],
+        [
+          -8.715019261806844e-10,
+          -0.018736159428954124,
+          0.12493295222520828,
+          -0.9149006605148315
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "distal_center_error": -8.940696716308594e-08,
+      "vertical_center_error": 0.0,
+      "slot_to_arch_deg": 2.3361407325754673,
+      "hook_distal_gingival": [
+        1.0406014025211334,
+        2.2344813346862793
+      ],
+      "samples": 5340,
+      "gap_method": "0.3 local XZ grid, first base hit below Y=0, pad minus enamel along horizontal facial direction, includes retention relief.",
+      "min_p05_median_p95_max": [
+        0.0012236076727276668,
+        0.036257936246693136,
+        0.051054911222308874,
+        0.12870238395407796,
+        0.18976480513811111
+      ],
+      "rear_vertices_checked": 4123,
+      "rear_vertex_min": 0.00020030804989801254,
+      "within_010": 4775,
+      "penetrating": 0
+    }
+  },
+  "exports": {
+    "Right": {
+      "sha256": "19b2079a8a1ec253838f57cc068c3caf7e59288f8ef065b374c0f56910fa4a20",
+      "triangles": 18182,
+      "connected_shells": 1,
+      "nonmanifold": 0,
+      "winding_errors": 0,
+      "loose_vertices": 0,
+      "nonadjacent_crossings": 0,
+      "min_area": 7.050342446746072e-06,
+      "roundtrip_oriented_triangles": true,
+      "material": "BracketMotion_Satin_Steel.002"
+    },
+    "Left": {
+      "sha256": "f4346dd68f1fad2fbdb5cd76b2123eda9e40fc336851fe3d9be08f6e68b63a2b",
+      "triangles": 18182,
+      "connected_shells": 1,
+      "nonmanifold": 0,
+      "winding_errors": 0,
+      "loose_vertices": 0,
+      "nonadjacent_crossings": 0,
+      "min_area": 7.050342446746072e-06,
+      "roundtrip_oriented_triangles": true,
+      "material": "BracketMotion_Satin_Steel.003"
+    }
+  },
+  "body_WHD": {
+    "premolar": [
+      22.295000076293945,
+      24.02400016784668,
+      15.716575145721436
+    ],
+    "canine": [
+      23.43623924255371,
+      26.799999237060547,
+      13.52659273147583
+    ],
+    "percent_change": [
+      -4.869549053704791,
+      -10.35820577701756,
+      16.190199983988627
+    ]
+  },
+  "wall_departure_deg": 0.0,
+  "hook": {
+    "straight_shaft_diameter": 2.360000628455127,
+    "cylindrical_length": 4.07,
+    "deck_to_apex": 6.659999847412109,
+    "cap_width_depth_height": [
+      4.680000305175781,
+      4.039999961853027,
+      2.039999008178711
+    ],
+    "shaft_to_slot_deg": 90.0,
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "right_anchor": [
+      8.0,
+      7.9,
+      11.719144821166992
+    ],
+    "left_anchor": [
+      -8.0,
+      7.9,
+      11.719144821166992
+    ]
+  }
+}
