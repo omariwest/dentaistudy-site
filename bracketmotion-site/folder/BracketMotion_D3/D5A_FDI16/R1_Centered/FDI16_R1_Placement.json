@@ -1,0 +1,307 @@
+{
+  "status": "D5A R1 centered revision, pending founder visual review",
+  "units": "Uncalibrated case-1 reconstruction units. Coordinates and directions use Blender world XYZ. The crown has an identity world transform.",
+  "sources": {
+    "crown": "C:\\Users\\HP Elitebook 830 G7\\Desktop\\BracketMotion_D3\\NEW-photo-fit-case1.glb",
+    "crown_sha256": "9c0a70b4bdf0ef6ecb91dfd742ea325a13c0591f341dbac5ad26f408fa954091",
+    "node": "upper-right-first-molar",
+    "crown_triangles": 5248,
+    "right_tube": "C:\\Users\\HP Elitebook 830 G7\\Desktop\\BracketMotion_D4\\D4B_Handed_Family\\BracketMotion_D4B_Molar_Tube_Right.glb",
+    "tube_sha256": "cdcbe3145986fe28b1f8893fa191c439eff932ae3a92a401e99e8b6ca6a02313",
+    "tube_triangles": 23500,
+    "reference": "D3 founder-approved FDI 11 transform, reproduced with frozen D2R2 standard."
+  },
+  "crown_frame": {
+    "origin_world": [
+      -24.22541046142578,
+      12.538184642791748,
+      -0.07469427585601807
+    ],
+    "mesial_from_17_center_to_15_center": [
+      0.34957857305930634,
+      -0.9285990020582929,
+      -0.12449383371943225
+    ],
+    "buccal_from_26_to_16_orthogonalized_against_mesial": [
+      -0.9368791266659309,
+      -0.3474942426572923,
+      -0.038797594483649486
+    ],
+    "occlusal_cross_product_confirmed_by_lower_right_molar": [
+      -0.007233482944057742,
+      0.13019848192808312,
+      -0.991461563565689
+    ],
+    "measured_spans_MD_buccolingual_occlusogingival": [
+      10.87269377306917,
+      11.002266957376065,
+      6.8323702252413
+    ]
+  },
+  "pose": {
+    "parent": "upper-right-first-molar",
+    "translation": [
+      -29.577573776245117,
+      10.240456581115723,
+      0.6009972095489502
+    ],
+    "rotation_quaternion_wxyz": [
+      0.07401297986507416,
+      -0.7963136434555054,
+      0.5998585820198059,
+      0.02400565706193447
+    ],
+    "rotation_XYZ_degrees": [
+      -174.8477474312056,
+      7.297811241348504,
+      -73.65223842418696
+    ],
+    "uniform_scale": 0.126330056,
+    "matrix_local_to_world_row_major": [
+      [
+        0.03526967018842697,
+        -0.12113851308822632,
+        0.006387576926499605,
+        -29.577573776245117
+      ],
+      [
+        -0.12024068832397461,
+        -0.03403126820921898,
+        0.01852947473526001,
+        10.240456581115723
+      ],
+      [
+        -0.016047295182943344,
+        -0.011252867989242077,
+        -0.12480044364929199,
+        0.6009972095489502
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "local_axes_world": {
+      "+X mesial along lumen": [
+        0.2791866362094879,
+        -0.9517977833747864,
+        -0.1270267218351364
+      ],
+      "+Y buccal away from pad": [
+        -0.9589046239852905,
+        -0.2693836987018585,
+        -0.08907511830329895
+      ],
+      "+Z occlusal": [
+        0.05056259036064148,
+        0.14667506515979767,
+        -0.987891674041748
+      ]
+    },
+    "D5_Lumen_Center_local": [
+      0.0,
+      6.800000190734863,
+      0.0
+    ],
+    "D5_Lumen_Center_world": [
+      -30.401315689086914,
+      10.00904369354248,
+      0.5244777202606201
+    ],
+    "lumen_degrees_from_17_to_15": 4.250002943284729,
+    "crown_frame_lumen_position_MD_buccal_occlusal": [
+      0.11500040584845891,
+      6.641692182664347,
+      -0.8786730111605789
+    ],
+    "hook_probe_minus_lumen_in_crown_frame": [
+      -1.7047835917958183,
+      0.43906467487862,
+      -1.4404039650570857
+    ],
+    "projected_tube_local_MD_width": 4.722322684795441,
+    "D2R2_standard_width_at_same_scale": 3.095086372,
+    "width_ratio_tube_to_crown": 0.4343286754283721,
+    "buccal_wall_height_bounds_at_lumen_MD": [
+      -3.5250000000000017,
+      1.59999999999998
+    ],
+    "lumen_height_in_that_section": -0.8786730111605789,
+    "vertical_position_method": "Placed at the measured midpoint of the buccal silhouette at lumen level. A 0.39-unit gingival move improves seating on the centered patch. The final depth adjustment is translation along the crown buccal axis."
+  },
+  "pad_contact": {
+    "method": "Grid in tube local X [-19,19], Z [-14,12], step 0.25. Take the first mesh hit from Y=-30 toward +Y, retaining Y<0 and face normal Y<-0.5. Cast from 8 units buccal of each transformed point back toward enamel along minus tube Y, max distance 16. Signed gap is (pad - enamel) dot tube +Y. Negative values are sampled penetration. Percentages describe uniformly spaced projected samples.",
+    "valid_pad_samples": 11924,
+    "enamel_hits": 11924,
+    "negative": 4360,
+    "within_abs_0_1": 7815,
+    "percent_within_abs_0_1": 65.54008721905402,
+    "p05_median_p95": [
+      -0.12072482297068328,
+      0.027568697988641755,
+      0.18623118557448798
+    ],
+    "max_penetration": 0.20941996246002403,
+    "max_penetration_local_xz": [
+      15.25,
+      7.0
+    ],
+    "max_gap": 0.2608533655840216,
+    "max_gap_local_xz": [
+      -2.5,
+      10.5
+    ],
+    "within_abs_0_2": 11596,
+    "percent_within_abs_0_2": 97.24924521972493,
+    "min_outer_facial_metal_clearance_at_pad_samples": 0.007000271820262555,
+    "samples_with_enamel_beyond_outer_facial_metal": 0
+  },
+  "review_views": [
+    {
+      "frame": 1,
+      "camera": "01 Buccal",
+      "image": "FDI16_R1_0001.png",
+      "camera_world_matrix": [
+        [
+          0.3495785892009735,
+          0.0072333719581365585,
+          -0.9368790984153748,
+          -56.07929992675781
+        ],
+        [
+          -0.9285989999771118,
+          -0.13019855320453644,
+          -0.3474942445755005,
+          0.7233803868293762
+        ],
+        [
+          -0.12449386715888977,
+          0.9914615750312805,
+          -0.03879772871732712,
+          -1.3938125371932983
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "orthographic_scale": 14.800000190734863
+    },
+    {
+      "frame": 2,
+      "camera": "02 Mesiobuccal oblique",
+      "image": "FDI16_R1_0002.png",
+      "camera_world_matrix": [
+        [
+          0.8731259107589722,
+          -0.09810638427734375,
+          -0.47752100229263306,
+          -41.49169158935547
+        ],
+        [
+          -0.48248207569122314,
+          -0.3140164613723755,
+          -0.8176825046539307,
+          -15.645270347595215
+        ],
+        [
+          -0.06972957402467728,
+          0.9443351030349731,
+          -0.3215104639530182,
+          -11.048715591430664
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "orthographic_scale": 15.800000190734863
+    },
+    {
+      "frame": 3,
+      "camera": "03 Occlusal",
+      "image": "FDI16_R1_0003.png",
+      "camera_world_matrix": [
+        [
+          0.34957846999168396,
+          -0.9368791580200195,
+          -0.007233471609652042,
+          -25.64244842529297
+        ],
+        [
+          -0.9285990595817566,
+          -0.3474941551685333,
+          0.13019849359989166,
+          16.53056526184082
+        ],
+        [
+          -0.12449384480714798,
+          -0.03879759833216667,
+          -0.9914615750312805,
+          -33.832881927490234
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "orthographic_scale": 17.200000762939453
+    },
+    {
+      "frame": 4,
+      "camera": "04 Mesial profile",
+      "image": "FDI16_R1_0004.png",
+      "camera_world_matrix": [
+        [
+          0.9368790984153748,
+          0.007233479060232639,
+          0.3495786190032959,
+          -13.276618003845215
+        ],
+        [
+          0.3474942743778229,
+          -0.13019844889640808,
+          -0.9285989999771118,
+          -19.381675720214844
+        ],
+        [
+          0.038797590881586075,
+          0.9914615750312805,
+          -0.1244938001036644,
+          -4.346282005310059
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "orthographic_scale": 15.699999809265137
+    }
+  ],
+  "revision": {
+    "source_proof": "BracketMotion_D5A_FDI16_Proof.blend",
+    "source_proof_sha256": "073fc17efbf1ee6896b59a38229c2e3d0a79fa357e165a9745bfe4355f9bd002",
+    "lumen_change_crown_MD_buccal_occlusal": [
+      1.8103541079015668,
+      0.3348377959460948,
+      -0.390000058800796
+    ],
+    "buccal_silhouette_MD_limits_at_final_height": [
+      -4.800000000000021,
+      5.0199999999997695
+    ],
+    "buccal_silhouette_MD_midpoint": 0.1099999999998742,
+    "method": "First and last MD positions with any crown intersection along the fixed buccal viewing direction, sampled every 0.01 at final lumen height.",
+    "camera_comparison": "All four camera transforms and orthographic scales match the first candidate."
+  }
+}
