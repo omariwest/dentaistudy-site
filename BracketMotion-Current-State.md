@@ -135,6 +135,14 @@ The active branch has been cleaned so takeover does not require reading historic
 - `bracketmotion-site/public/appliances/` — served viewer copies.
 - `bracketmotion-archive-v135` — exact pre-cleanup historical snapshot.
 
+Repository cleanup completed on 10 December 2026:
+
+- 129 legacy master trackers and obsolete handoff/report documents were removed from the active branch;
+- the old `bracketmotion-site/folder/` research tree was removed from the active branch;
+- only canonical final appliance inputs remain under `bracketmotion-site/frozen-assets/`;
+- the real viewer and validator paths were updated in place;
+- GitHub Actions run `48364776335` passed the active viewer V1 validation + TypeScript job on the cleaned layout.
+
 Old v7–v135 trackers, obsolete handoffs, rejected Blender iterations, proof screenshots and diagnostics are intentionally absent from the active branch.
 
 ## Existing viewer architecture that should be preserved
