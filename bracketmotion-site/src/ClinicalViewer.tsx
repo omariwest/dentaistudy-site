@@ -15,15 +15,19 @@ import {
   Mesh,
   Euler,
   MeshStandardMaterial,
+  Matrix4,
+  TubeGeometry,
   Object3D,
   Quaternion,
-  Shape,
   Vector3,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { fdiForToothId, type PhotoMatchState, type PhotoToothOffset } from "./photoMatch";
+import placementD5C from "../folder/BracketMotion_D3/D5C_Representative_Set/D5C_Placement_Verification.json";
+import canineR7QA from "../folder/BracketMotion_D2/D2R3A-R7_Canine/QA.json";
+import premolarR1QA from "../folder/BracketMotion_D2/D2R3B-R1_Premolar/QA.json";
 
 const MODEL_URL =
   "https://raw.githubusercontent.com/organui/teeth-3d/f2cfe96f19dba7ec3982f2b06e6a34a1f6670450/public/models/teeth.glb";
@@ -182,334 +186,260 @@ function SceneModel({
   );
 }
 
-// Visual-only crown-surface illustration, not a clinical bonding or force prescription.
-function roundedRectangle(width: number, height: number, radius: number) {
-  const halfW = width / 2;
-  const halfH = height / 2;
-  const r = Math.min(radius, halfW, halfH);
-  const shape = new Shape();
-  shape.moveTo(-halfW + r, -halfH);
-  shape.lineTo(halfW - r, -halfH);
-  shape.quadraticCurveTo(halfW, -halfH, halfW, -halfH + r);
-  shape.lineTo(halfW, halfH - r);
-  shape.quadraticCurveTo(halfW, halfH, halfW - r, halfH);
-  shape.lineTo(-halfW + r, halfH);
-  shape.quadraticCurveTo(-halfW, halfH, -halfW, halfH - r);
-  shape.lineTo(-halfW, -halfH + r);
-  shape.quadraticCurveTo(-halfW, -halfH, -halfW + r, -halfH);
-  return shape;
+// Frozen appliance geometry. Blender authoring coordinates are Z-up; GLB / Three.js are Y-up.
+// This is a visual illustration, not a clinically calibrated bonding prescription.
+type ApplianceKey =
+  | "standard" | "canineRight" | "canineLeft"
+  | "premolarRight" | "premolarLeft" | "molarRight" | "molarLeft";
+
+const APPLIANCE_FILES: Record<ApplianceKey, string> = {
+  standard: "BracketMotion_Twin_Standard_D2R2.glb",
+  canineRight: "Canine_Right.glb",
+  canineLeft: "Canine_Left.glb",
+  premolarRight: "Premolar_Right.glb",
+  premolarLeft: "Premolar_Left.glb",
+  molarRight: "BracketMotion_D4B_Molar_Tube_Right.glb",
+  molarLeft: "BracketMotion_D4B_Molar_Tube_Left.glb",
+};
+const APPLIANCE_KEYS = Object.keys(APPLIANCE_FILES) as ApplianceKey[];
+const APPLIANCE_BASE = import.meta.env.BASE_URL + "appliances/";
+const BLENDER_TO_THREE = new Matrix4().makeRotationX(-Math.PI / 2);
+const THREE_TO_BLENDER = BLENDER_TO_THREE.clone().invert();
+const APPLIANCE_SLOT_Y = { standard: 4.8, canine: 4.8, premolar: 4.8, molar: 6.8 };
+const APPLIANCE_SCALE_RATIO = { standard: 0.37, canine: 0.37, premolar: 0.36, molar: 0.41 };
+const APPROVED_CASE1_MATRICES: Record<string, number[][]> = {
+  "11": placementD5C.appliances["11"].world_matrix,
+  "13": canineR7QA.proof.world_matrix,
+  "14": premolarR1QA.proof["14"].world_matrix,
+  "15": premolarR1QA.proof["15"].world_matrix,
+  "16": placementD5C.appliances["16"].world_matrix,
+};
+
+let frozenAssetRequest: Promise<Record<ApplianceKey, Group>> | null = null;
+function loadFrozenAppliances(): Promise<Record<ApplianceKey, Group>> {
+  if (!frozenAssetRequest) {
+    const loader = new GLTFLoader();
+    frozenAssetRequest = Promise.all(APPLIANCE_KEYS.map(async (key) => {
+      const gltf = await loader.loadAsync(APPLIANCE_BASE + APPLIANCE_FILES[key]);
+      return [key, gltf.scene] as const;
+    })).then((entries) => Object.fromEntries(entries) as Record<ApplianceKey, Group>)
+      .catch((error: unknown) => {
+        frozenAssetRequest = null;
+        throw error;
+      });
+  }
+  return frozenAssetRequest;
 }
 
-function RoundedMetalBlock({
-  width, height, depth, radius, position,
-}: {
-  width: number;
-  height: number;
-  depth: number;
-  radius: number;
-  position: [number, number, number];
-}) {
-  const shape = useMemo(
-    () => roundedRectangle(width, height, radius),
-    [width, height, radius],
+function blenderWorldToThree(rows: number[][]): Matrix4 {
+  if (rows.length !== 4 || rows.some((row) => row.length !== 4)) {
+    throw new Error("Approved appliance placement requires a 4 x 4 matrix.");
+  }
+  const b = new Matrix4().set(
+    rows[0][0], rows[0][1], rows[0][2], rows[0][3],
+    rows[1][0], rows[1][1], rows[1][2], rows[1][3],
+    rows[2][0], rows[2][1], rows[2][2], rows[2][3],
+    rows[3][0], rows[3][1], rows[3][2], rows[3][3],
   );
-  const bevel = Math.min(depth * 0.1, radius * 0.28);
-  return (
-    <mesh position={[position[0], position[1], position[2] - depth / 2]} raycast={() => {}}>
-      <extrudeGeometry args={[shape, {
-        depth,
-        bevelEnabled: true,
-        bevelSegments: 2,
-        bevelSize: bevel,
-        bevelThickness: bevel,
-      }]} />
-      <meshStandardMaterial color="#c9cdd2" metalness={0.88} roughness={0.24} />
-    </mesh>
-  );
+  return BLENDER_TO_THREE.clone().multiply(b).multiply(THREE_TO_BLENDER);
 }
 
-// Shared appliance coordinate contract: X = mesiodistal / slot axis,
-// Y = occlusogingival, Z = facial/outward, origin = archwire slot center.
-function BracketHook({
-  width, height, depth, upper, distalSign,
-}: {
-  width: number;
-  height: number;
-  depth: number;
-  upper: boolean;
-  distalSign: -1 | 1;
-}) {
-  const gingival = upper ? 1 : -1;
-  const curve = useMemo(() => new CatmullRomCurve3([
-    new Vector3(distalSign * width * 0.37, gingival * height * 0.28, depth * 0.08),
-    new Vector3(distalSign * width * 0.45, gingival * height * 0.43, depth * 0.18),
-    new Vector3(distalSign * width * 0.39, gingival * height * 0.6, depth * 0.27),
-  ]), [width, height, depth, gingival, distalSign]);
+type PlacedAppliance = {
+  id: string;
+  arch: "upper" | "lower";
+  tooth: Mesh;
+  model: Group;
+  toothRelative: Matrix4;
+  slotLocal: Vector3;
+  slotWorld: Vector3;
+};
+type ApplianceSetup = {
+  group: Group;
+  appliances: PlacedAppliance[];
+  wires: { upper: Mesh; lower: Mesh };
+  wireMaterial: MeshStandardMaterial;
+};
 
-  return (
-    <mesh raycast={() => {}}>
-      <tubeGeometry args={[curve, 12, Math.max(width * 0.032, 0.00045), 6, false]} />
-      <meshStandardMaterial color="#c4c8ce" metalness={0.9} roughness={0.23} />
-    </mesh>
-  );
-}
-
-function TwinBracketBody({
-  fdi, size, widthScale, heightScale, depthScale, hook = false,
-}: {
-  fdi: string;
-  size: number;
-  widthScale: number;
-  heightScale: number;
-  depthScale: number;
-  hook?: boolean;
-}) {
-  const upper = Number(fdi[0]) <= 2;
-  const quadrant = Number(fdi[0]);
-  const distalSign: -1 | 1 = quadrant === 1 || quadrant === 4 ? -1 : 1;
-  const width = size * 1.42 * widthScale;
-  const height = size * 1.03 * heightScale;
-  const depth = size * depthScale;
-  const wingWidth = width * 0.31;
-  const wingHeight = height * 0.34;
-  const wingX = width * 0.255;
-  const wingY = height * 0.285;
-  const padDepth = depth * 0.28;
-
-  return (
-    <group>
-      <RoundedMetalBlock
-        width={width * 0.96}
-        height={height * 0.84}
-        depth={padDepth}
-        radius={height * 0.1}
-        position={[0, 0, -depth * 0.38]}
-      />
-      {([-1, 1] as const).flatMap((xSide) =>
-        ([-1, 1] as const).map((ySide) => (
-          <RoundedMetalBlock
-            key={`${xSide}:${ySide}`}
-            width={wingWidth}
-            height={wingHeight}
-            depth={depth * 0.72}
-            radius={wingHeight * 0.18}
-            position={[xSide * wingX, ySide * wingY, depth * 0.04]}
-          />
-        )),
-      )}
-      <mesh position={[0, 0, 0]} raycast={() => {}}>
-        <boxGeometry args={[width * 0.76, height * 0.115, depth * 0.18]} />
-        <meshStandardMaterial color="#535b64" metalness={0.84} roughness={0.29} />
-      </mesh>
-      {hook && (
-        <BracketHook
-          width={width}
-          height={height}
-          depth={depth}
-          upper={upper}
-          distalSign={distalSign}
-        />
-      )}
-    </group>
-  );
-}
-
-function IncisorTwinBracket({ fdi, size }: { fdi: string; size: number }) {
-  const upper = Number(fdi[0]) <= 2;
-  const central = fdi[1] === "1";
-  const widthScale = central ? (upper ? 1.12 : 0.98) : (upper ? 0.98 : 0.9);
-  return (
-    <TwinBracketBody
-      fdi={fdi}
-      size={size}
-      widthScale={widthScale}
-      heightScale={upper ? 1 : 0.94}
-      depthScale={0.5}
-    />
-  );
-}
-
-function CanineTwinBracket({ fdi, size }: { fdi: string; size: number }) {
-  const upper = Number(fdi[0]) <= 2;
-  return (
-    <TwinBracketBody
-      fdi={fdi}
-      size={size}
-      widthScale={0.92}
-      heightScale={upper ? 1.12 : 1.06}
-      depthScale={0.56}
-      hook
-    />
-  );
-}
-
-function PremolarTwinBracket({ fdi, size }: { fdi: string; size: number }) {
-  const firstPremolar = fdi[1] === "4";
-  return (
-    <TwinBracketBody
-      fdi={fdi}
-      size={size}
-      widthScale={0.84}
-      heightScale={0.94}
-      depthScale={0.6}
-      hook={firstPremolar}
-    />
-  );
-}
-
-function MolarBuccalTube({ fdi, size }: { fdi: string; size: number }) {
-  const upper = Number(fdi[0]) <= 2;
-  const secondMolar = fdi[1] === "7";
-  const width = size * (secondMolar ? 1.2 : 1.32);
-  const height = size * (upper ? 0.68 : 0.64);
-  const depth = size * 0.68;
-  const padDepth = depth * 0.24;
-
-  return (
-    <group>
-      <RoundedMetalBlock
-        width={width * 1.08}
-        height={height * 1.16}
-        depth={padDepth}
-        radius={height * 0.16}
-        position={[0, 0, -depth * 0.42]}
-      />
-      <RoundedMetalBlock
-        width={width}
-        height={height}
-        depth={depth * 0.74}
-        radius={height * 0.16}
-        position={[0, 0, -depth * 0.02]}
-      />
-      <mesh position={[0, 0, depth * 0.36]} raycast={() => {}}>
-        <boxGeometry args={[width * 0.72, height * 0.16, depth * 0.08]} />
-        <meshStandardMaterial color="#4f5760" metalness={0.82} roughness={0.3} />
-      </mesh>
-      <mesh
-        position={[0, (upper ? 1 : -1) * height * 0.34, depth * 0.08]}
-        rotation={[0, 0, Math.PI / 2]}
-        raycast={() => {}}
-      >
-        <cylinderGeometry args={[height * 0.095, height * 0.095, width * 0.58, 10]} />
-        <meshStandardMaterial color="#bfc5cb" metalness={0.9} roughness={0.24} />
-      </mesh>
-    </group>
-  );
+function makeWire(material: MeshStandardMaterial): Mesh {
+  const path = new CatmullRomCurve3([new Vector3(), new Vector3(0, 0.01, 0)]);
+  const mesh = new Mesh(new TubeGeometry(path, 2, 0.01, 6, false), material);
+  mesh.visible = false;
+  mesh.raycast = () => {};
+  return mesh;
 }
 
 function ApplianceIllustration({
-  model, fit, brackets, archwire,
+  model, fit, brackets, archwire, researchModel,
 }: {
   model: Group;
   fit: PhotoMatchState | null;
   brackets: boolean;
   archwire: boolean;
+  researchModel: boolean;
 }) {
-  const surfaces = useMemo(() => {
-    type RawSurface = {
-      id: string;
-      center: Vector3;
-      extent: Vector3;
-      size: number;
-    };
-    type Surface = {
-      id: string;
-      point: Vector3;
-      size: number;
-      yaw: number;
-    };
-    const upper: RawSurface[] = [];
-    const lower: RawSurface[] = [];
+  const [library, setLibrary] = useState<Record<ApplianceKey, Group> | null>(null);
+  const [assetError, setAssetError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    void loadFrozenAppliances()
+      .then((assets) => { if (!cancelled) setLibrary(assets); })
+      .catch((cause: unknown) => {
+        if (!cancelled) setAssetError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (assetError) console.error("BracketMotion approved appliances failed to load:", assetError);
+  }, [assetError]);
+
+  const setup = useMemo<ApplianceSetup | null>(() => {
+    if (!library) return null;
     model.updateWorldMatrix(true, true);
-    model.traverse((object) => {
-      if (!(object instanceof Mesh) || !isTooth(object)) return;
-      const fdi = fdiForToothId(String(object.userData.structureId || object.name || ""));
-      if (!fdi || fit?.absent.includes(fdi)) return;
+    const teeth = new Map<string, { tooth: Mesh; center: Vector3; size: Vector3 }>();
+    model.traverse((item) => {
+      if (!(item instanceof Mesh) || !isTooth(item)) return;
+      const id = fdiForToothId(String(item.userData.structureId || item.name || ""));
+      if (!id || teeth.has(id)) return;
+      const box = new Box3().setFromObject(item);
+      if (!box.isEmpty()) teeth.set(id, {
+        tooth: item, center: box.getCenter(new Vector3()), size: box.getSize(new Vector3()),
+      });
+    });
+    const case1Thirteen = teeth.get("13")?.center;
+    const case1Sixteen = teeth.get("16")?.center;
+    const case1 =
+      researchModel && Boolean(case1Thirteen && case1Sixteen) &&
+      case1Thirteen!.distanceTo(new Vector3(-15.839813, 0.078507, 6.834099)) < 2.5 &&
+      case1Sixteen!.distanceTo(new Vector3(-24.225410, -0.074694, -12.538185)) < 2.5;
 
-      const bounds = new Box3().setFromObject(object);
-      if (bounds.isEmpty()) return;
-      const center = bounds.getCenter(new Vector3());
-      const extent = bounds.getSize(new Vector3());
-      const size = Math.max(0.003, Math.min(extent.x, extent.y) * 0.3);
-      (Number(fdi[0]) <= 2 ? upper : lower).push({ id: fdi, center, extent, size });
+    const group = new Group();
+    const wiresMaterial = new MeshStandardMaterial({ color: "#aab6c2", metalness: 0.78, roughness: 0.25 });
+    const wires = { upper: makeWire(wiresMaterial), lower: makeWire(wiresMaterial) };
+    group.add(wires.upper, wires.lower);
+    const appliances: PlacedAppliance[] = [];
+    const archCenters: Record<"upper" | "lower", Vector3> = {
+      upper: new Vector3(), lower: new Vector3(),
+    };
+    const counts = { upper: 0, lower: 0 };
+    for (const [id, entry] of teeth) {
+      const arch = Number(id[0]) <= 2 ? "upper" : "lower";
+      archCenters[arch].add(entry.center);
+      counts[arch] += 1;
+    }
+    (["upper", "lower"] as const).forEach((arch) => {
+      if (counts[arch]) archCenters[arch].divideScalar(counts[arch]);
     });
 
-    upper.sort((a, b) => a.center.x - b.center.x);
-    lower.sort((a, b) => a.center.x - b.center.x);
+    for (const [id, entry] of teeth) {
+      const { tooth, center, size } = entry;
+      const arch: "upper" | "lower" = Number(id[0]) <= 2 ? "upper" : "lower";
+      const family = Number(id[1]) <= 2 ? "standard"
+        : id[1] === "3" ? "canine"
+        : Number(id[1]) <= 5 ? "premolar" : "molar";
+      const gingival = new Vector3(0, arch === "upper" ? 1 : -1, 0);
+      const outward = center.clone().sub(archCenters[arch]).setY(0);
+      if (outward.lengthSq() < 1e-8) outward.set(0, 0, 1);
+      outward.normalize();
 
-    const placeArch = (arch: RawSurface[]): Surface[] => {
-      if (!arch.length) return [];
-      const archCenter = arch.reduce(
-        (sum, entry) => sum.add(entry.center),
-        new Vector3(),
-      ).multiplyScalar(1 / arch.length);
+      const localZ = outward.clone().negate();
+      const localX = new Vector3().crossVectors(gingival, localZ).normalize();
+      const quadrant = id[0];
+      const digit = Number(id[1]);
+      const mesial = teeth.get(quadrant + String(digit - 1))?.center;
+      const distal = teeth.get(quadrant + String(digit + 1))?.center;
+      const towardDistal = distal && mesial ? distal.clone().sub(mesial)
+        : distal ? distal.clone().sub(center)
+        : mesial ? center.clone().sub(mesial)
+        : localX.clone();
+      towardDistal.setY(0).normalize();
+      const rightHand = localX.dot(towardDistal) >= 0;
+      const sourceKey: ApplianceKey = family === "standard" ? "standard"
+        : ((family + (rightHand ? "Right" : "Left")) as ApplianceKey);
+      const source = library[sourceKey];
+      const object = source.clone(true);
+      object.name = "BM_Approved_" + family + "_" + id;
+      object.traverse((child) => { if (child instanceof Mesh) child.raycast = () => {}; });
+      object.matrixAutoUpdate = false;
 
-      return arch.map((entry, index) => {
-        const previous = arch[Math.max(0, index - 1)]?.center ?? entry.center;
-        const next = arch[Math.min(arch.length - 1, index + 1)]?.center ?? entry.center;
-        const tangent = next.clone().sub(previous);
-        tangent.y = 0;
-        if (tangent.lengthSq() < 1e-8) tangent.set(1, 0, 0);
-        tangent.normalize();
-
-        const outward = new Vector3(-tangent.z, 0, tangent.x);
-        const radial = entry.center.clone().sub(archCenter);
-        radial.y = 0;
-        if (outward.dot(radial) < 0) outward.negate();
-
-        const projectedHalfExtent =
-          Math.abs(outward.x) * entry.extent.x * 0.5 +
-          Math.abs(outward.z) * entry.extent.z * 0.5;
-        const point = entry.center.clone().addScaledVector(
-          outward,
-          projectedHalfExtent + entry.size * 0.1,
-        );
-        const yaw = Math.atan2(outward.x, outward.z);
-
-        return { id: entry.id, point, size: entry.size, yaw };
+      const slotY = APPLIANCE_SLOT_Y[family];
+      const slotLocal = new Vector3(0, 0, -slotY);
+      let world: Matrix4;
+      if (case1 && APPROVED_CASE1_MATRICES[id]) {
+        world = blenderWorldToThree(APPROVED_CASE1_MATRICES[id]);
+      } else {
+        const mdWidth = Math.abs(localX.x) * size.x + Math.abs(localX.z) * size.z;
+        const sourceWidth = new Box3().setFromObject(source).getSize(new Vector3()).x;
+        const scale = Math.max(0.00001, mdWidth * APPLIANCE_SCALE_RATIO[family] / Math.max(sourceWidth, 1e-6));
+        const facialHalfDepth = (Math.abs(outward.x) * size.x + Math.abs(outward.z) * size.z) * 0.5;
+        const slotPoint = center.clone().addScaledVector(outward, facialHalfDepth + mdWidth * 0.07);
+        world = new Matrix4().makeTranslation(slotPoint.x, slotPoint.y, slotPoint.z)
+          .multiply(new Matrix4().makeBasis(localX, gingival, localZ))
+          .multiply(new Matrix4().makeScale(scale, scale, scale))
+          .multiply(new Matrix4().makeTranslation(-slotLocal.x, -slotLocal.y, -slotLocal.z));
+      }
+      // Store the pose relative to the UNEDITED tooth. Editing the tooth can never
+      // leave an appliance at a stale world-space position.
+      const base = tooth.userData.bmBase as StoredTransform | undefined;
+      const toothBase = base
+        ? new Matrix4().compose(base.position, base.quaternion, tooth.scale)
+        : tooth.matrix.clone();
+      const parentWorld = tooth.parent?.matrixWorld || new Matrix4();
+      const baseWorld = parentWorld.clone().multiply(toothBase);
+      const toothRelative = baseWorld.invert().multiply(world);
+      object.matrix.copy(world);
+      object.matrixWorldNeedsUpdate = true;
+      group.add(object);
+      appliances.push({
+        id, arch, tooth, model: object, toothRelative, slotLocal,
+        slotWorld: new Vector3(),
       });
-    };
+    }
+    return { group, appliances, wires, wireMaterial: wiresMaterial };
+  }, [model, library, researchModel]);
 
-    return [placeArch(upper), placeArch(lower)];
-  }, [model, fit]);
-  const curves = useMemo(() => surfaces.flatMap((arch, index) => {
-    if (arch.length < 3) return [];
-    const curve = new CatmullRomCurve3(arch.map((entry) => entry.point));
-    const thickness = Math.max(
-      0.002,
-      arch.reduce((sum, tooth) => sum + tooth.size, 0) / arch.length * 0.13,
-    );
-    return [{ id: String(index), curve, thickness }];
-  }), [surfaces]);
+  useEffect(() => () => {
+    if (!setup) return;
+    setup.wires.upper.geometry.dispose();
+    setup.wires.lower.geometry.dispose();
+    setup.wireMaterial.dispose();
+  }, [setup]);
 
-  return (
-    <group>
-      {brackets && surfaces.flatMap((arch) => arch.map(({ id, point, size, yaw }) => {
-        const toothType = id[1];
-        const attachment =
-          toothType === "1" || toothType === "2"
-            ? <IncisorTwinBracket fdi={id} size={size} />
-            : toothType === "3"
-              ? <CanineTwinBracket fdi={id} size={size} />
-              : toothType === "4" || toothType === "5"
-                ? <PremolarTwinBracket fdi={id} size={size} />
-                : <MolarBuccalTube fdi={id} size={size} />;
+  useFrame(() => {
+    if (!setup) return;
+    model.updateWorldMatrix(true, true);
+    const slotRows = { upper: [] as { id: string; pos: Vector3 }[],
+      lower: [] as { id: string; pos: Vector3 }[] };
+    for (const attachment of setup.appliances) {
+      const visible = attachment.tooth.visible && !fit?.absent.includes(attachment.id);
+      attachment.model.visible = brackets && visible;
+      if (!visible) continue;
+      attachment.model.matrix.multiplyMatrices(attachment.tooth.matrixWorld, attachment.toothRelative);
+      attachment.model.matrixWorldNeedsUpdate = true;
+      attachment.slotWorld.copy(attachment.slotLocal).applyMatrix4(attachment.model.matrix);
+      slotRows[attachment.arch].push({ id: attachment.id, pos: attachment.slotWorld });
+    }
+    for (const arch of ["upper", "lower"] as const) {
+      const wire = setup.wires[arch];
+      const ordered = slotRows[arch].sort((a, b) => a.pos.x - b.pos.x);
+      wire.visible = archwire && ordered.length >= 2;
+      if (!wire.visible) continue;
+      const points = ordered.map(({ pos }) => pos);
+      const key = points.map((p) => [p.x, p.y, p.z].map((v) => v.toFixed(4)).join(",")).join(";");
+      if (wire.userData.pathKey === key) continue;
+      wire.userData.pathKey = key;
+      const avgSpacing = points.slice(1).reduce((total, p, i) =>
+        total + p.distanceTo(points[i]), 0) / Math.max(1, points.length - 1);
+      const radius = Math.max(0.002, Math.min(0.16, avgSpacing * 0.017));
+      const next = new TubeGeometry(new CatmullRomCurve3(points.map((p) => p.clone())),
+        Math.max(32, points.length * 10), radius, 8, false);
+      wire.geometry.dispose();
+      wire.geometry = next;
+    }
+  });
 
-        return (
-          <group key={id} position={point} rotation={[0, yaw, 0]}>
-            {attachment}
-          </group>
-        );
-      }))}
-      {archwire && curves.map(({ id, curve, thickness }) => (
-        <mesh key={id} raycast={() => {}}>
-          <tubeGeometry args={[curve, 72, thickness, 8, false]} />
-          <meshStandardMaterial color="#aab6c2" metalness={0.78} roughness={0.25} />
-        </mesh>
-      ))}
-    </group>
-  );
+  return setup ? <primitive object={setup.group} /> : null;
 }
 
 function ViewerControls({
@@ -944,7 +874,7 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
               />
               <ApplianceIllustration
                 model={model} fit={photoFit ?? null}
-                brackets={showBrackets} archwire={showArchwire}
+                brackets={showBrackets} archwire={showArchwire} researchModel={researchModel}
               />
               <ViewerControls
                 model={model}
