@@ -26,9 +26,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { fdiForToothId, type PhotoMatchState, type PhotoToothOffset } from "./photoMatch";
-import placementD5C from "../folder/BracketMotion_D3/D5C_Representative_Set/D5C_Placement_Verification.json";
-import canineR7QA from "../folder/BracketMotion_D2/D2R3A-R7_Canine/QA.json";
-import premolarR1QA from "../folder/BracketMotion_D2/D2R3B-R1_Premolar/QA.json";
+import placementD5C from "../frozen-assets/placement/D5C_Placement_Verification.json";
+import canineR7QA from "../frozen-assets/canine/QA.json";
+import premolarR1QA from "../frozen-assets/premolar/QA.json";
 
 const MODEL_URL =
   "https://raw.githubusercontent.com/organui/teeth-3d/f2cfe96f19dba7ec3982f2b06e6a34a1f6670450/public/models/teeth.glb";
