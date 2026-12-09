@@ -32,6 +32,12 @@ for (const obsolete of ["function RoundedMetalBlock(", "function TwinBracketBody
 for (const required of ["blenderWorldToThree(", "toothRelative", "slotLocal", "slotRows", 'family === "molar"']) {
   if (!genericViewer.includes(required)) throw new Error("D6B validation failed: missing " + required);
 }
+// D6B: wire segments must follow the FDI arch, even when teeth are crowded or edited.
+if (genericViewer.includes("a.pos.x - b.pos.x") ||
+    !genericViewer.includes("const rightQuadrant = arch === \"upper\" ? \"1\" : \"4\";") ||
+    !genericViewer.includes("return aIndex - bIndex;")) {
+  throw new Error("D6B validation failed: wire must follow anatomical FDI ordering.");
+}
 
 
 const cephWorker = read("../src/cephInference.worker.ts");
