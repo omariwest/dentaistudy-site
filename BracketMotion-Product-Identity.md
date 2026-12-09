@@ -1,7 +1,7 @@
 # BracketMotion — Product Identity & Direction
 
 > **Document role:** The stable source of truth for who we are, whom we serve, what we build, and how we want it to feel.  
-> **Status:** Photo-first visual-treatment product direction approved by founder on 25 November 2026; implementation and reconstruction feasibility remain unfinished. Existing STL/PLY prototype remains in place until replacement gates pass.  
+> **Status:** Photo-first, clinician-reviewed product direction is active. Five-photo reconstruction has demonstrated limited public-case correction feasibility; frozen appliance families are integrated into the real viewer, with D6B visual acceptance still open. STL/PLY is not the default V1 workflow.  
 > **Product:** BracketMotion  
 > **Positioning:** *Five intraoral photos → clinician-reviewed 3D illustration → clear fixed-appliance treatment options and mechanics.*  
 > **Task execution:** `BracketMotion-Current-State.md` is the single living execution source of truth on the `bracketmotion` branch.  
