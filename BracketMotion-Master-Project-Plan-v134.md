@@ -18,7 +18,9 @@
 - Added a fail-fast regression guard in the **existing** `scripts/validate-v1.mjs` to prohibit a return to world-X sorting.
 - Tested the FDI comparator against mixed-order upper/lower arrays, including absent teeth. Results matched anatomical order.
 - Code commit: `1ee4f4654d2abf59e39548212f68efb3307e9181`. Validator commit: `354be08a01a7df7f2b0634dbe1702bec19b64a97`.
-- This is **source-only** until CI/build and protected deployment are separately verified. No founder visual approval, measured mechanical fidelity, or new Vercel deployment claimed here.
+- GitHub Actions run [`48340327072`](https://github.com/omariwest/dentaistudy-site/actions/runs/48340327072) completed its viewer/source TypeScript and public-research-geometry jobs successfully against the code-change commit.
+- **Protected Vercel preview READY** for the subsequent code + validator + v134 source commit `1215350`: deployment `dpl_Fgc5VCwEwxg7YabvydkcT2XDam5g`; [direct appliance review](https://bracketmotion-preview-csbto2m5f-amarsaaliomer-6121.vercel.app/appliance-preview). Build ran the updated `validate:v1` successfully, passed TypeScript, verified the cephalometry asset and completed Vite. No production promotion.
+- No founder visual approval or mechanical/clinical fidelity claim: this subtask only corrects anatomical ordering, not NiTi geometry or bracket placement.
 
 ### Explicit visual limitations, still unresolved
 
