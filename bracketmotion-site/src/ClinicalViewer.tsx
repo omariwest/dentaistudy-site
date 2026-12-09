@@ -28,7 +28,7 @@ import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { fdiForToothId, type PhotoMatchState, type PhotoToothOffset } from "./photoMatch";
 import placementD5C from "../frozen-assets/placement/D5C_Placement_Verification.json";
 import canineR7QA from "../frozen-assets/canine/QA.json";
-import premolarR1QA from "../frozen-assets/premolar/QA.json";
+import premolarR1QA from "../frozen-assets/premolar/QA.json";\n// Canonical founder-approved appliance inputs only. Historical appliance iterations are archived.
 
 const MODEL_URL =
   "https://raw.githubusercontent.com/organui/teeth-3d/f2cfe96f19dba7ec3982f2b06e6a34a1f6670450/public/models/teeth.glb";
