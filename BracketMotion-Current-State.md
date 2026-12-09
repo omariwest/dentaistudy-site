@@ -123,6 +123,20 @@ Do not advance to these yet:
 - interarch elastics;
 - final mechanics integration/regression.
 
+## Active repository layout
+
+The active branch has been cleaned so takeover does not require reading historical debris.
+
+- `BRACKETMOTION-START-HERE.md` — first takeover file.
+- `BracketMotion-Product-Identity.md` — stable identity and permanent boundaries.
+- `BracketMotion-Current-State.md` — this living execution state.
+- `BracketMotion-Decision-History.md` — concise reasoned history.
+- `bracketmotion-site/frozen-assets/` — canonical final appliance sources only.
+- `bracketmotion-site/public/appliances/` — served viewer copies.
+- `bracketmotion-archive-v135` — exact pre-cleanup historical snapshot.
+
+Old v7–v135 trackers, obsolete handoffs, rejected Blender iterations, proof screenshots and diagnostics are intentionally absent from the active branch.
+
 ## Existing viewer architecture that should be preserved
 
 `bracketmotion-site/src/ClinicalViewer.tsx` remains the real viewer foundation.
