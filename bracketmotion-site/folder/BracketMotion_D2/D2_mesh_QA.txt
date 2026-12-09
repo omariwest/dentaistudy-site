@@ -1,6 +1,0 @@
-BracketMotion D2 mesh QA
-Visual assets only; dimensions/prescriptions are not clinically calibrated.
-
-{'name': 'BM_Twin_Standard_D2', 'vertices': 7189, 'edges': 14354, 'polygons': 7167, 'triangles': 14374, 'non_manifold_edges': 0, 'loose_vertices': 0}
-{'name': 'BM_Twin_HookRight_D2', 'vertices': 7971, 'edges': 15901, 'polygons': 7932, 'triangles': 15938, 'non_manifold_edges': 0, 'loose_vertices': 0}
-{'name': 'BM_Twin_HookLeft_D2', 'vertices': 7971, 'edges': 15901, 'polygons': 7932, 'triangles': 15938, 'non_manifold_edges': 0, 'loose_vertices': 0}
