@@ -261,6 +261,7 @@ type ApplianceSetup = {
   group: Group;
   appliances: PlacedAppliance[];
   wires: { upper: Mesh; lower: Mesh };
+  applianceMaterial: MeshStandardMaterial;
   wireMaterial: MeshStandardMaterial;
 };
 
@@ -319,6 +320,14 @@ function ApplianceIllustration({
       case1Sixteen!.distanceTo(new Vector3(-24.225410, -0.074694, -12.538185)) < 2.5;
 
     const group = new Group();
+    // Neutral stainless presentation for the frozen geometry. The source GLB
+    // materials were too dark in the web viewer without an environment map.
+    const applianceMaterial = new MeshStandardMaterial({
+      name: "BM_Stainless_Steel",
+      color: "#d4d8dd",
+      metalness: 0.68,
+      roughness: 0.24,
+    });
     const wiresMaterial = new MeshStandardMaterial({ color: "#aab6c2", metalness: 0.78, roughness: 0.25 });
     const wires = { upper: makeWire(wiresMaterial), lower: makeWire(wiresMaterial) };
     group.add(wires.upper, wires.lower);
@@ -401,7 +410,11 @@ function ApplianceIllustration({
       const source = library[sourceKey];
       const object = source.clone(true);
       object.name = "BM_Approved_" + family + "_" + id;
-      object.traverse((child) => { if (child instanceof Mesh) child.raycast = () => {}; });
+      object.traverse((child) => {
+        if (!(child instanceof Mesh)) return;
+        child.raycast = () => {};
+        child.material = applianceMaterial;
+      });
       object.matrixAutoUpdate = false;
 
       const slotY = APPLIANCE_SLOT_Y[family];
@@ -459,13 +472,14 @@ function ApplianceIllustration({
         slotWorld: new Vector3(),
       });
     }
-    return { group, appliances, wires, wireMaterial: wiresMaterial };
+    return { group, appliances, wires, applianceMaterial, wireMaterial: wiresMaterial };
   }, [model, library, researchModel]);
 
   useEffect(() => () => {
     if (!setup) return;
     setup.wires.upper.geometry.dispose();
     setup.wires.lower.geometry.dispose();
+    setup.applianceMaterial.dispose();
     setup.wireMaterial.dispose();
   }, [setup]);
 
@@ -930,10 +944,11 @@ const ClinicalViewer = forwardRef<ClinicalViewerHandle, Props>(
               onPointerMissed={() => { setSelected(null); onSelectFdi?.(null); }}
             >
               <color attach="background" args={["#edf1f7"]} />
-              <ambientLight intensity={1.1} />
-              <hemisphereLight args={["#fffdf8", "#8b91a0", 1.6]} />
-              <directionalLight position={[-4, 6, 7]} intensity={2.4} />
-              <directionalLight position={[5, 1, -5]} intensity={1.4} />
+              <ambientLight intensity={0.85} />
+              <hemisphereLight args={["#ffffff", "#9aa2b0", 1.35]} />
+              <directionalLight position={[-5, 7, 8]} intensity={3.2} />
+              <directionalLight position={[6, 3, 6]} intensity={1.8} />
+              <directionalLight position={[0, 6, -7]} intensity={1.6} />
               <SceneModel
                 model={model}
                 selected={selected}

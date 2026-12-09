@@ -32,6 +32,19 @@ for (const obsolete of ["function RoundedMetalBlock(", "function TwinBracketBody
 for (const required of ["blenderWorldToThree(", "toothRelative", "slotLocal", "slotRows", 'family === "molar"']) {
   if (!genericViewer.includes(required)) throw new Error("D6B validation failed: missing " + required);
 }
+// D6B-3: frozen appliance geometry must use the shared stainless presentation
+// rather than the dark authored GLB materials, with a real key/fill/rim light setup.
+for (const required of [
+  'name: "BM_Stainless_Steel"',
+  "child.material = applianceMaterial",
+  "<ambientLight intensity={0.85}",
+  "<directionalLight position={[0, 6, -7]} intensity={1.6}",
+]) {
+  if (!genericViewer.includes(required)) {
+    throw new Error("D6B-3 validation failed: missing metallic rendering contract " + required);
+  }
+}
+
 // D6B: wire segments must follow the FDI arch, even when teeth are crowded or edited.
 if (genericViewer.includes("a.pos.x - b.pos.x") ||
     !genericViewer.includes("const rightQuadrant = arch === \"upper\" ? \"1\" : \"4\";") ||
