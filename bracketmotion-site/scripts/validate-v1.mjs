@@ -9,6 +9,31 @@ const photoMatch = read("../src/photoMatch.ts");
 const photoWorkspace = read("../src/PhotoMatchWorkspace.tsx");
 const genericViewer = read("../src/ClinicalViewer.tsx");
 
+// D6B: published appliance GLBs must be byte-identical to the frozen, founder-approved assets.
+const approvedAppliances = [
+  ["BracketMotion_Twin_Standard_D2R2.glb", "BracketMotion_D2/D2R2_incisal_contour/BracketMotion_Twin_Standard_D2R2.glb"],
+  ["Canine_Right.glb", "BracketMotion_D2/D2R3A-R7_Canine/Canine_Right.glb"],
+  ["Canine_Left.glb", "BracketMotion_D2/D2R3A-R7_Canine/Canine_Left.glb"],
+  ["Premolar_Right.glb", "BracketMotion_D2/D2R3B-R1_Premolar/Premolar_Right.glb"],
+  ["Premolar_Left.glb", "BracketMotion_D2/D2R3B-R1_Premolar/Premolar_Left.glb"],
+  ["BracketMotion_D4B_Molar_Tube_Right.glb", "BracketMotion_D4/D4B_Handed_Family/BracketMotion_D4B_Molar_Tube_Right.glb"],
+  ["BracketMotion_D4B_Molar_Tube_Left.glb", "BracketMotion_D4/D4B_Handed_Family/BracketMotion_D4B_Molar_Tube_Left.glb"],
+];
+for (const [served, frozen] of approvedAppliances) {
+  const servedBytes = fs.readFileSync(new URL("../public/appliances/" + served, import.meta.url));
+  const frozenBytes = fs.readFileSync(new URL("../folder/" + frozen, import.meta.url));
+  if (!servedBytes.equals(frozenBytes)) {
+    throw new Error("D6B validation failed: appliance is missing or differs from frozen source: " + served);
+  }
+}
+for (const obsolete of ["function RoundedMetalBlock(", "function TwinBracketBody(", "function MolarBuccalTube("]) {
+  if (genericViewer.includes(obsolete)) throw new Error("D6B validation failed: procedural appliance still exists.");
+}
+for (const required of ["blenderWorldToThree(", "toothRelative", "slotLocal", "slotRows", 'family === "molar"']) {
+  if (!genericViewer.includes(required)) throw new Error("D6B validation failed: missing " + required);
+}
+
+
 const cephWorker = read("../src/cephInference.worker.ts");
 const cephGeometry = read("../src/cephGeometry.ts");
 const clinicalAI = read("../supabase/functions/bracketmotion-clinical-reasoning/index.ts");
