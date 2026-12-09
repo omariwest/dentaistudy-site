@@ -4,8 +4,8 @@
 > **Status:** Photo-first visual-treatment product direction approved by founder on 25 November 2026; implementation and reconstruction feasibility remain unfinished. Existing STL/PLY prototype remains in place until replacement gates pass.  
 > **Product:** BracketMotion  
 > **Positioning:** *Five intraoral photos → clinician-reviewed 3D illustration → clear fixed-appliance treatment options and mechanics.*  
-> **Task execution:** The highest-numbered `BracketMotion-Master-Project-Plan-v*.md` file on the `bracketmotion` branch; earlier versions remain as history.  
-> **Current built implementation and original scope:** [v35](BracketMotion-Master-Project-Plan-v35.md); unchanged until the photo-first pivot passes its decision gate. **Current planning/decision tracker:** highest-numbered master-plan file, beginning with v41.
+> **Task execution:** `BracketMotion-Current-State.md` is the single living execution source of truth on the `bracketmotion` branch.  
+> **Takeover:** Read `BRACKETMOTION-START-HERE.md` first. Historical master plans are preserved only in Git history and the `bracketmotion-archive-v135` snapshot.
 
 ## Why BracketMotion exists
 
