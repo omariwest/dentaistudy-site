@@ -4098,10 +4098,11 @@ function ResearchCorrectionReview() {
 }
 
 function ApplianceQuickPreview() {
-  const fit = useMemo<PhotoMatchState>(() => ({
+  const [fit, setFit] = useState<PhotoMatchState>(() => ({
     ...emptyPhotoMatch(),
     source: "five_intraoral_photos",
-  }), []);
+  }));
+  const case1Model = import.meta.env.BASE_URL + "appliances/NEW-photo-fit-case1.glb";
 
   return (
     <main className="clinical-app">
@@ -4110,8 +4111,14 @@ function ApplianceQuickPreview() {
         <strong>Loading appliance preview</strong>
       </div>}>
         <ClinicalViewer
+          modelUrl={case1Model}
           photoFit={fit}
-          readOnly
+          onPhotoToothEdit={(fdi, edit) => {
+            setFit((current) => ({
+              ...current,
+              offsets: { ...current.offsets, [fdi]: edit },
+            }));
+          }}
           showGingiva
           showBrackets
           showArchwire
