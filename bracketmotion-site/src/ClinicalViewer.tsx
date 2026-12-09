@@ -437,7 +437,14 @@ function ApplianceIllustration({
     }
     for (const arch of ["upper", "lower"] as const) {
       const wire = setup.wires[arch];
-      const ordered = slotRows[arch].sort((a, b) => a.pos.x - b.pos.x);
+      // Follow the anatomical FDI arch sequence, not world X: crowded or edited teeth
+      // must not reorder the wire or make it double back through unrelated brackets.
+      const rightQuadrant = arch === "upper" ? "1" : "4";
+      const ordered = slotRows[arch].sort((a, b) => {
+        const aIndex = a.id[0] === rightQuadrant ? 8 - Number(a.id[1]) : 8 + Number(a.id[1]);
+        const bIndex = b.id[0] === rightQuadrant ? 8 - Number(b.id[1]) : 8 + Number(b.id[1]);
+        return aIndex - bIndex;
+      });
       wire.visible = archwire && ordered.length >= 2;
       if (!wire.visible) continue;
       const points = ordered.map(({ pos }) => pos);
