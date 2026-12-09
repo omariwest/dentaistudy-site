@@ -18,28 +18,34 @@ D6B is not passed until the founder visually accepts the complete appliance pres
 
 The engineering work through **D6B-2** is complete and verified. The current remaining D6B work is intentionally split into small visual gates.
 
-## Last completed task — D6B-2
+## Last completed task — D6B-3
 
-Completed on 10 December 2026.
+Implemented on 10 December 2026. **Engineering/build complete; founder browser visual approval pending.**
 
-The existing `ClinicalViewer.tsx` provisional full-arch appliance placement was corrected in place:
+The existing real viewer was corrected in place for appliance metal presentation only:
 
-- crown width now comes from actual 3D crown vertex projection onto the local mesiodistal axis instead of rotated world AABB width/depth;
-- facial direction comes from the local neighbor-to-neighbor arch tangent rather than whole-arch centroid direction;
-- enamel seating uses the frozen asset's actual central bonding-pad depth rather than the remote backmost rim;
-- proportional illustration ratios were recalibrated from the accepted case-1 reference placements;
-- tooth-relative transforms, handedness, real slot/lumen wire anchors, absent-tooth handling, FDI ordering, existing UI and existing viewer architecture were preserved.
+- the frozen bracket/tube meshes now use one shared neutral stainless `MeshStandardMaterial` instead of the too-dark authored GLB web materials;
+- material is light neutral gray with restrained metallic response (`metalness 0.68`, `roughness 0.24`);
+- the existing scene lighting was rebalanced into neutral ambient/hemisphere light plus key, fill and rear-rim directional lights so tie wings, slots, hooks and molar tubes remain readable rather than collapsing to black;
+- frozen mesh geometry, appliance placement, scale, handedness, slot/lumen anchors, tooth-relative transforms, wire geometry/material and UI were not changed;
+- the existing validator now guards the shared stainless material and lighting contract.
 
-Frozen Blender appliance meshes were not modified.
+Code commit:
 
-Important commits:
+- `f9ea346649ffd70d3446801ffb02afef5998b2e4`
 
-- `36745087bb9bc70f4a0ed765b4c5be1d2d4c9656` — D6B-2 placement correction
-- `588bec65be67090ca254e64391d6dac18c7a2641` — regression validator
-- `58f767ca4539054afbd6099e5ed98fc1f21b17f4` — verified corrected build record
-- `62b13e8a12faca6a8b6c193dc3777e60ce67c02d` — final historical v135 record before documentation cleanup
+Verification:
 
-CI and protected Vercel preview passed. That proves the build, not final visual quality.
+- GitHub Actions run `48423438441` — **SUCCESS** for viewer V1 validation/TypeScript and the public-research geometry regression;
+- protected Vercel deployment `dpl_CdQuJZvfBcdaDmpRXVTf5AyffbT7` — **READY** from the exact code commit;
+- `/appliance-preview` returns HTTP 200;
+- review URL: `https://bracketmotion-preview-5gu1h0dh1-amarsaaliomer-6121.vercel.app/appliance-preview`.
+
+This closes the engineering part of D6B-3 only. Do not call the visual result accepted until the founder reviews the actual browser rendering.
+
+### Previous D6B-2 state retained
+
+Full-arch provisional sizing, neighbor-derived facial direction and central bonding-pad enamel seating were already corrected and verified before D6B-3. Frozen Blender geometry remained untouched.
 
 ## Frozen appliance geometry — do not casually reopen
 
@@ -80,27 +86,24 @@ The current viewer uses the frozen local GLB assets and actual slot/lumen landma
 
 The founder has not accepted the complete D6B browser appearance.
 
-Known remaining issues visible in the actual viewer:
+Known remaining issues / review boundaries:
 
-- appliance metal renders too dark / nearly black under the existing material-lighting setup;
-- lighting does not yet present the frozen geometry with professional clinical-metal readability;
+- D6B-3 stainless rendering and lighting are implemented but still require founder visual acceptance in the real browser;
 - the current archwire is still a simple round illustrative spline and does not yet read as a finished NiTi wire;
 - the public research crown reconstruction is visibly faceted; this is a source-model limitation and must not trigger unnecessary bracket redesign;
 - final whole-viewer scale/presentation still requires founder visual judgment.
 
 ## Next allowed task
 
-### D6B-3 — metallic rendering and lighting only
+### Founder visual review — D6B-3
 
-Correct the existing appliance material/lighting presentation so the already-approved bracket/tube geometry reads as professional stainless orthodontic hardware.
+Review the protected real-browser appliance viewer at:
 
-Scope boundary:
+`https://bracketmotion-preview-5gu1h0dh1-amarsaaliomer-6121.vercel.app/appliance-preview`
 
-- work in the existing renderer/material/light path;
-- no bracket geometry redesign;
-- no wire redesign in the same gate;
-- no new renderer or styling system;
-- stop for real browser visual review.
+Judge only the metallic bracket/tube rendering and lighting in this gate. Do not mix NiTi-wire redesign into the same approval decision.
+
+If the stainless appearance is rejected, correct only the verified material/lighting defect and review again.
 
 ### After D6B-3 founder approval
 
@@ -188,4 +191,4 @@ The visible product label/boundary remains:
 
 If this file is current, the next assistant should continue from:
 
-**D6B-3 — metallic bracket/tube rendering and lighting in the existing real browser viewer.**
+**D6B-3 founder visual review. Engineering/build are complete; do not begin D6B-4 until the founder accepts the stainless bracket/tube rendering and lighting.**
