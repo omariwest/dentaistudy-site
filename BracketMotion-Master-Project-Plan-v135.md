@@ -1,6 +1,6 @@
 # BracketMotion — Master Project Plan v135
 
-> **Current gate:** D6B-2 — provisional appliance scale, facial direction and central pad seating corrected in the existing clinical viewer. **Build and founder visual approval are separately gated.**
+> **Current gate:** D6B-2 — provisional appliance scale, facial direction and central pad seating corrected. **GitHub CI + Vercel build PASS; founder browser visual approval PENDING.**
 >
 > **Branch:** `bracketmotion` in `omariwest/dentaistudy-site`; DentAIstudy `main` untouched.
 >
@@ -23,6 +23,13 @@
 - Updated the four proportional width ratios to the measured values of the accepted case-1 placement proofs (approximately 0.392 standard, 0.382 canine, 0.404 premolar, 0.425 molar). **These are uncalibrated illustration ratios, not manufacturer prescriptions**.
 - Kept the tooth-relative matrix, actual slot/lumen wire anchors, absent-tooth handling, approved FDI ordering, existing materials and UI; no CSS/JS overrides, no new renderer, no secondary scene logic.
 - Code commit `36745087bb9bc70f4a0ed765b4c5be1d2d4c9656`; regression validator commit `588bec65be67090ca254e64391d6dac18c7a2641`.
+
+### Independent scale audit and verified build
+
+- Cross-checked the actual 28-tooth public case-1 GLB vertex coordinates against the old and new provisional size equations. **27 of 28 fallback-sized positions become smaller** (approximately 9–28% on those 27); FDI 41 would be about 4% larger. These are calculated placement widths, **not screenshots or patient calibration**. The five explicitly approved FDI 11/13/14/15/16 positions still use their unchanged saved matrices, not these fallback sizes.
+- GitHub Actions [run 48345238014](https://github.com/omariwest/dentaistudy-site/actions/runs/48345238014) **PASS**: existing V1 validator/TypeScript and saved public research geometry checks.
+- Protected isolated Vercel preview `dpl_CvNMETXKPFfK5awV78gmpM5YUBrL` **READY**, built from commit `58f767ca4539054afbd6099e5ed98fc1f21b17f4`, with `validate:v1`, `tsc -b`, CephViT model checksum and Vite build all successful.
+- [Review D6B-2 in the real appliance viewer](https://bracketmotion-preview-5qfmpjbu2-amarsaaliomer-6121.vercel.app/appliance-preview). No production promotion. Visual/functional browser review is still required.
 
 ### Acceptance / remaining issues
 
