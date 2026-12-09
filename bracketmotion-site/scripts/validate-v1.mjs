@@ -38,6 +38,29 @@ if (genericViewer.includes("a.pos.x - b.pos.x") ||
     !genericViewer.includes("return aIndex - bIndex;")) {
   throw new Error("D6B validation failed: wire must follow anatomical FDI ordering.");
 }
+// D6B-2: the provisional appliance must use real crown geometry and its
+// bonding-center depth. Reject the old rotation-inflated AABB and rim seats.
+for (const required of [
+  "const towardDistal = distal && mesial",
+  "const outward = new Vector3(towardDistal.z, 0, -towardDistal.x);",
+  'const positions = tooth.geometry.getAttribute("position");',
+  "const mdWidth = far - near;",
+  "bondingDepth.get(sourceKey)!",
+  "const slotPoint = surface.addScaledVector(outward, padInset);",
+]) {
+  if (!genericViewer.includes(required)) {
+    throw new Error("D6B-2 validation failed: missing crown-relative placement: " + required);
+  }
+}
+for (const obsolete of [
+  "Math.abs(localX.x) * size.x + Math.abs(localX.z) * size.z",
+  "(new Box3().setFromObject(source).max.z - slotLocal.z)",
+  "padInset + mdWidth * 0.01",
+]) {
+  if (genericViewer.includes(obsolete)) {
+    throw new Error("D6B-2 validation failed: old provisional placement remains: " + obsolete);
+  }
+}
 
 
 const cephWorker = read("../src/cephInference.worker.ts");
