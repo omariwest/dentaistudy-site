@@ -19,6 +19,7 @@ import {
   TubeGeometry,
   Object3D,
   Quaternion,
+  Raycaster,
   Vector3,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -344,7 +345,10 @@ function ApplianceIllustration({
       outward.normalize();
 
       const localZ = outward.clone().negate();
-      const localX = new Vector3().crossVectors(gingival, localZ).normalize();
+      // Frozen molar tubes use +Z occlusal and +X mesial in Blender,
+      // while the frozen twin brackets use +Z gingival / +X distal.
+      const vertical = family === "molar" ? gingival.clone().negate() : gingival;
+      const localX = new Vector3().crossVectors(vertical, localZ).normalize();
       const quadrant = id[0];
       const digit = Number(id[1]);
       const mesial = teeth.get(quadrant + String(digit - 1))?.center;
@@ -354,7 +358,9 @@ function ApplianceIllustration({
         : mesial ? center.clone().sub(mesial)
         : localX.clone();
       towardDistal.setY(0).normalize();
-      const rightHand = localX.dot(towardDistal) >= 0;
+      const rightHand = family === "molar"
+        ? localX.dot(towardDistal) < 0
+        : localX.dot(towardDistal) >= 0;
       const sourceKey: ApplianceKey = family === "standard" ? "standard"
         : ((family + (rightHand ? "Right" : "Left")) as ApplianceKey);
       const source = library[sourceKey];
@@ -372,10 +378,19 @@ function ApplianceIllustration({
         const mdWidth = Math.abs(localX.x) * size.x + Math.abs(localX.z) * size.z;
         const sourceWidth = new Box3().setFromObject(source).getSize(new Vector3()).x;
         const scale = Math.max(0.00001, mdWidth * APPLIANCE_SCALE_RATIO[family] / Math.max(sourceWidth, 1e-6));
-        const facialHalfDepth = (Math.abs(outward.x) * size.x + Math.abs(outward.z) * size.z) * 0.5;
-        const slotPoint = center.clone().addScaledVector(outward, facialHalfDepth + mdWidth * 0.07);
+        // Find the visible enamel surface, not the bounding-box corner.
+        const rayLength = size.length() * 2;
+        const facialRay = new Raycaster(
+          center.clone().addScaledVector(outward, rayLength),
+          outward.clone().negate(), 0, rayLength * 2,
+        );
+        const surface = facialRay.intersectObject(tooth, false)[0]?.point ||
+          center.clone().addScaledVector(outward,
+            (Math.abs(outward.x) * size.x + Math.abs(outward.z) * size.z) * 0.5);
+        const padInset = (new Box3().setFromObject(source).max.z - slotLocal.z) * scale;
+        const slotPoint = surface.addScaledVector(outward, padInset + mdWidth * 0.01);
         world = new Matrix4().makeTranslation(slotPoint.x, slotPoint.y, slotPoint.z)
-          .multiply(new Matrix4().makeBasis(localX, gingival, localZ))
+          .multiply(new Matrix4().makeBasis(localX, vertical, localZ))
           .multiply(new Matrix4().makeScale(scale, scale, scale))
           .multiply(new Matrix4().makeTranslation(-slotLocal.x, -slotLocal.y, -slotLocal.z));
       }
