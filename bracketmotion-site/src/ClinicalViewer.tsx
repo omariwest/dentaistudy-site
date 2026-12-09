@@ -207,7 +207,9 @@ const APPLIANCE_BASE = import.meta.env.BASE_URL + "appliances/";
 const BLENDER_TO_THREE = new Matrix4().makeRotationX(-Math.PI / 2);
 const THREE_TO_BLENDER = BLENDER_TO_THREE.clone().invert();
 const APPLIANCE_SLOT_Y = { standard: 4.8, canine: 4.8, premolar: 4.8, molar: 6.8 };
-const APPLIANCE_SCALE_RATIO = { standard: 0.37, canine: 0.37, premolar: 0.36, molar: 0.41 };
+// Crown-relative visual ratios measured from the five accepted case-1 placement proofs.
+// The research model uses uncalibrated units: these are not bracket prescriptions.
+const APPLIANCE_SCALE_RATIO = { standard: 0.392, canine: 0.382, premolar: 0.404, molar: 0.425 };
 const APPROVED_CASE1_MATRICES: Record<string, number[][]> = {
   "11": placementD5C.appliances["11"].world_matrix,
   "13": canineR7QA.proof.world_matrix,
@@ -333,6 +335,31 @@ function ApplianceIllustration({
       if (counts[arch]) archCenters[arch].divideScalar(counts[arch]);
     });
 
+    // The pad is compound-contoured. Its most lingual bounding-box vertex is
+    // at the rim, NOT at the bonding center; placing that rim at the central
+    // enamel hit leaves the center visibly floating above the crown.
+    const bondingDepth = new Map<ApplianceKey, number>();
+    for (const key of APPLIANCE_KEYS) {
+      const source = library[key];
+      source.updateWorldMatrix(true, true);
+      const bounds = new Box3().setFromObject(source);
+      const extent = bounds.getSize(new Vector3());
+      const sample = new Vector3();
+      let centerDepth = -Infinity;
+      source.traverse((child) => {
+        if (!(child instanceof Mesh)) return;
+        const positions = child.geometry.getAttribute("position");
+        for (let i = 0; i < positions.count; i++) {
+          sample.fromBufferAttribute(positions, i).applyMatrix4(child.matrixWorld);
+          if (Math.abs(sample.x) <= extent.x * 0.18 &&
+              Math.abs(sample.y) <= extent.y * 0.15) {
+            centerDepth = Math.max(centerDepth, sample.z);
+          }
+        }
+      });
+      bondingDepth.set(key, Number.isFinite(centerDepth) ? centerDepth : bounds.max.z);
+    }
+
     for (const [id, entry] of teeth) {
       const { tooth, center, size } = entry;
       const arch: "upper" | "lower" = Number(id[0]) <= 2 ? "upper" : "lower";
@@ -340,24 +367,31 @@ function ApplianceIllustration({
         : id[1] === "3" ? "canine"
         : Number(id[1]) <= 5 ? "premolar" : "molar";
       const gingival = new Vector3(0, arch === "upper" ? 1 : -1, 0);
-      const outward = center.clone().sub(archCenters[arch]).setY(0);
-      if (outward.lengthSq() < 1e-8) outward.set(0, 0, 1);
-      outward.normalize();
+      const radial = center.clone().sub(archCenters[arch]).setY(0);
+      if (radial.lengthSq() < 1e-8) radial.set(0, 0, 1);
+      radial.normalize();
+
+      const quadrant = id[0];
+      const digit = Number(id[1]);
+      const mesial = teeth.get(quadrant + String(digit - 1))?.center;
+      const distal = teeth.get(quadrant + String(digit + 1))?.center;
+      // A local neighbor tangent follows the buccal surface far better than
+      // a line from the entire arch centroid, especially at premolars/molars.
+      const towardDistal = distal && mesial ? distal.clone().sub(mesial)
+        : distal ? distal.clone().sub(center)
+        : mesial ? center.clone().sub(mesial)
+        : new Vector3(-radial.z, 0, radial.x);
+      towardDistal.setY(0);
+      if (towardDistal.lengthSq() < 1e-8) towardDistal.set(-radial.z, 0, radial.x);
+      towardDistal.normalize();
+      const outward = new Vector3(towardDistal.z, 0, -towardDistal.x);
+      if (outward.dot(radial) < 0) outward.negate();
 
       const localZ = outward.clone().negate();
       // Frozen molar tubes use +Z occlusal and +X mesial in Blender,
       // while the frozen twin brackets use +Z gingival / +X distal.
       const vertical = family === "molar" ? gingival.clone().negate() : gingival;
       const localX = new Vector3().crossVectors(vertical, localZ).normalize();
-      const quadrant = id[0];
-      const digit = Number(id[1]);
-      const mesial = teeth.get(quadrant + String(digit - 1))?.center;
-      const distal = teeth.get(quadrant + String(digit + 1))?.center;
-      const towardDistal = distal && mesial ? distal.clone().sub(mesial)
-        : distal ? distal.clone().sub(center)
-        : mesial ? center.clone().sub(mesial)
-        : localX.clone();
-      towardDistal.setY(0).normalize();
       const rightHand = family === "molar"
         ? localX.dot(towardDistal) < 0
         : localX.dot(towardDistal) >= 0;
@@ -375,7 +409,19 @@ function ApplianceIllustration({
       if (case1 && APPROVED_CASE1_MATRICES[id]) {
         world = blenderWorldToThree(APPROVED_CASE1_MATRICES[id]);
       } else {
-        const mdWidth = Math.abs(localX.x) * size.x + Math.abs(localX.z) * size.z;
+        // The world AABB inflates widths on rotated and crowded crowns. Measure
+        // actual mesh vertices along this tooth's mesiodistal frame instead.
+        const positions = tooth.geometry.getAttribute("position");
+        const vertex = new Vector3();
+        let near = Infinity;
+        let far = -Infinity;
+        for (let i = 0; i < positions.count; i++) {
+          vertex.fromBufferAttribute(positions, i).applyMatrix4(tooth.matrixWorld);
+          const distance = vertex.dot(localX);
+          near = Math.min(near, distance);
+          far = Math.max(far, distance);
+        }
+        const mdWidth = far - near;
         const sourceWidth = new Box3().setFromObject(source).getSize(new Vector3()).x;
         const scale = Math.max(0.00001, mdWidth * APPLIANCE_SCALE_RATIO[family] / Math.max(sourceWidth, 1e-6));
         // Find the visible enamel surface, not the bounding-box corner.
@@ -387,8 +433,9 @@ function ApplianceIllustration({
         const surface = facialRay.intersectObject(tooth, false)[0]?.point ||
           center.clone().addScaledVector(outward,
             (Math.abs(outward.x) * size.x + Math.abs(outward.z) * size.z) * 0.5);
-        const padInset = (new Box3().setFromObject(source).max.z - slotLocal.z) * scale;
-        const slotPoint = surface.addScaledVector(outward, padInset + mdWidth * 0.01);
+        const padInset = (bondingDepth.get(sourceKey)! - slotLocal.z) * scale;
+        // Place the actual bonding center against the facial enamel hit.
+        const slotPoint = surface.addScaledVector(outward, padInset);
         world = new Matrix4().makeTranslation(slotPoint.x, slotPoint.y, slotPoint.z)
           .multiply(new Matrix4().makeBasis(localX, vertical, localZ))
           .multiply(new Matrix4().makeScale(scale, scale, scale))
