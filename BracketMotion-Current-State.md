@@ -18,30 +18,37 @@ D6B is not passed until the founder visually accepts the complete appliance pres
 
 The engineering work through **D6B-2** is complete and verified. The current remaining D6B work is intentionally split into small visual gates.
 
-## Last completed task — D6B-3
+## Last completed task — D6B-4
 
 Implemented on 10 December 2026. **Engineering/build complete; founder browser visual approval pending.**
 
-The existing real viewer was corrected in place for appliance metal presentation only:
+The existing anchored archwire was refined in place for NiTi presentation only:
 
-- the frozen bracket/tube meshes now use one shared neutral stainless `MeshStandardMaterial` instead of the too-dark authored GLB web materials;
-- material is light neutral gray with restrained metallic response (`metalness 0.68`, `roughness 0.24`);
-- the existing scene lighting was rebalanced into neutral ambient/hemisphere light plus key, fill and rear-rim directional lights so tie wings, slots, hooks and molar tubes remain readable rather than collapsing to black;
-- frozen mesh geometry, appliance placement, scale, handedness, slot/lumen anchors, tooth-relative transforms, wire geometry/material and UI were not changed;
-- the existing validator now guards the shared stainless material and lighting contract.
+- wire material is now a lighter satin NiTi-style finish (`#c7cdd3`, `metalness 0.64`, `roughness 0.34`) rather than the darker generic gray-metal tube;
+- the wire keeps the existing radius logic and exact slot/lumen anchor points;
+- Catmull-Rom interpolation remains anchored to the same anatomical FDI sequence, now explicitly using centripetal interpolation;
+- tubular and radial segments were increased only to make the round wire visually smooth at clinical viewing distances;
+- bracket/tube geometry, D6B-3 stainless material, scene lighting, appliance placement, tooth-relative transforms, controls and UI were not changed;
+- the existing validator now guards the NiTi presentation contract while retaining the anatomical wire-order regression.
 
 Code commit:
 
-- `f9ea346649ffd70d3446801ffb02afef5998b2e4`
+- `4db0751834232cdb0c4a58dd11d516c15d719495`
 
 Verification:
 
-- GitHub Actions run `48423438441` — **SUCCESS** for viewer V1 validation/TypeScript and the public-research geometry regression;
-- protected Vercel deployment `dpl_CdQuJZvfBcdaDmpRXVTf5AyffbT7` — **READY** from the exact code commit;
+- GitHub Actions run `48534518654` — **SUCCESS** for viewer V1 validation/TypeScript and public-research geometry regression;
+- protected Vercel deployment `dpl_2d7ZhT3MdmTa1uFxHTjccGW5cJh2` — **READY** from the exact code commit;
 - `/appliance-preview` returns HTTP 200;
-- review URL: `https://bracketmotion-preview-5gu1h0dh1-amarsaaliomer-6121.vercel.app/appliance-preview`.
+- review URL: `https://bracketmotion-preview-hatbihlho-amarsaaliomer-6121.vercel.app/appliance-preview`.
 
-This closes the engineering part of D6B-3 only. Do not call the visual result accepted until the founder reviews the actual browser rendering.
+This closes the engineering part of D6B-4 only. Do not call the complete D6B appearance accepted until the founder reviews the actual browser wire.
+
+### D6B-3 founder approval
+
+The founder visually reviewed the D6B-3 protected browser preview on 10 December 2026 and approved the stainless bracket/tube rendering and lighting.
+
+D6B-3 is therefore **PASSED**. Its material/lighting settings are now protected from unrelated changes.
 
 ### Previous D6B-2 state retained
 
@@ -88,30 +95,25 @@ The founder has not accepted the complete D6B browser appearance.
 
 Known remaining issues / review boundaries:
 
-- D6B-3 stainless rendering and lighting are implemented but still require founder visual acceptance in the real browser;
-- the current archwire is still a simple round illustrative spline and does not yet read as a finished NiTi wire;
+- D6B-4 NiTi presentation is implemented but still requires founder visual acceptance in the real browser;
 - the public research crown reconstruction is visibly faceted; this is a source-model limitation and must not trigger unnecessary bracket redesign;
 - final whole-viewer scale/presentation still requires founder visual judgment.
 
 ## Next allowed task
 
-### Founder visual review — D6B-3
+### Founder visual review — D6B-4
 
 Review the protected real-browser appliance viewer at:
 
-`https://bracketmotion-preview-5gu1h0dh1-amarsaaliomer-6121.vercel.app/appliance-preview`
+`https://bracketmotion-preview-hatbihlho-amarsaaliomer-6121.vercel.app/appliance-preview`
 
-Judge only the metallic bracket/tube rendering and lighting in this gate. Do not mix NiTi-wire redesign into the same approval decision.
+Judge the NiTi archwire appearance in this gate while keeping the already-approved D6B-3 stainless bracket/tube rendering and lighting frozen.
 
-If the stainless appearance is rejected, correct only the verified material/lighting defect and review again.
+If the NiTi appearance is rejected, correct only the verified wire presentation defect and review again.
 
-### After D6B-3 founder approval
+### After D6B-4 founder approval
 
-**D6B-4 — NiTi archwire appearance only.**
-
-Improve the current wire presentation in the existing path while preserving real slot/lumen anchoring and tooth-relative updates.
-
-Stop again for founder review.
+Reassess the complete D6B appliance presentation. If the combined bracket/tube + NiTi result is accepted, close D6B and continue to **D6C full-arch visual calibration/correction**.
 
 ## Blocked until complete D6B approval
 
@@ -191,4 +193,4 @@ The visible product label/boundary remains:
 
 If this file is current, the next assistant should continue from:
 
-**D6B-3 founder visual review. Engineering/build are complete; do not begin D6B-4 until the founder accepts the stainless bracket/tube rendering and lighting.**
+**D6B-4 founder visual review. Engineering/build are complete; D6B-3 is founder-approved. Do not begin D6C until the founder accepts the NiTi wire and complete D6B appliance presentation.**
