@@ -328,7 +328,12 @@ function ApplianceIllustration({
       metalness: 0.68,
       roughness: 0.24,
     });
-    const wiresMaterial = new MeshStandardMaterial({ color: "#aab6c2", metalness: 0.78, roughness: 0.25 });
+    const wiresMaterial = new MeshStandardMaterial({
+      name: "BM_NiTi_Archwire",
+      color: "#c7cdd3",
+      metalness: 0.64,
+      roughness: 0.34,
+    });
     const wires = { upper: makeWire(wiresMaterial), lower: makeWire(wiresMaterial) };
     group.add(wires.upper, wires.lower);
     const appliances: PlacedAppliance[] = [];
@@ -516,8 +521,13 @@ function ApplianceIllustration({
       const avgSpacing = points.slice(1).reduce((total, p, i) =>
         total + p.distanceTo(points[i]), 0) / Math.max(1, points.length - 1);
       const radius = Math.max(0.002, Math.min(0.16, avgSpacing * 0.017));
-      const next = new TubeGeometry(new CatmullRomCurve3(points.map((p) => p.clone())),
-        Math.max(32, points.length * 10), radius, 8, false);
+      const next = new TubeGeometry(
+        new CatmullRomCurve3(points.map((p) => p.clone()), false, "centripetal"),
+        Math.max(40, points.length * 12),
+        radius,
+        12,
+        false,
+      );
       wire.geometry.dispose();
       wire.geometry = next;
     }

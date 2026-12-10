@@ -45,6 +45,21 @@ for (const required of [
   }
 }
 
+// D6B-4: the existing anchored wire must read as a smooth, restrained NiTi
+// archwire rather than a dark generic tube. Routing/anchors remain unchanged.
+for (const required of [
+  'name: "BM_NiTi_Archwire"',
+  'color: "#c7cdd3"',
+  "metalness: 0.64",
+  "roughness: 0.34",
+  'new CatmullRomCurve3(points.map((p) => p.clone()), false, "centripetal")',
+  "Math.max(40, points.length * 12)",
+]) {
+  if (!genericViewer.includes(required)) {
+    throw new Error("D6B-4 validation failed: missing NiTi presentation contract " + required);
+  }
+}
+
 // D6B: wire segments must follow the FDI arch, even when teeth are crowded or edited.
 if (genericViewer.includes("a.pos.x - b.pos.x") ||
     !genericViewer.includes("const rightQuadrant = arch === \"upper\" ? \"1\" : \"4\";") ||
