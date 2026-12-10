@@ -49,9 +49,9 @@ for (const required of [
 // archwire rather than a dark generic tube. Routing/anchors remain unchanged.
 for (const required of [
   'name: "BM_NiTi_Archwire"',
-  'color: "#c7cdd3"',
-  "metalness: 0.64",
-  "roughness: 0.34",
+  'color: "#e2e6ea"',
+  "metalness: 0.92",
+  "roughness: 0.1",
   'new CatmullRomCurve3(points.map((p) => p.clone()), false, "centripetal")',
   "Math.max(40, points.length * 12)",
 ]) {

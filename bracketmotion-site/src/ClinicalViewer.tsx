@@ -330,9 +330,9 @@ function ApplianceIllustration({
     });
     const wiresMaterial = new MeshStandardMaterial({
       name: "BM_NiTi_Archwire",
-      color: "#c7cdd3",
-      metalness: 0.64,
-      roughness: 0.34,
+      color: "#e2e6ea",
+      metalness: 0.92,
+      roughness: 0.1,
     });
     const wires = { upper: makeWire(wiresMaterial), lower: makeWire(wiresMaterial) };
     group.add(wires.upper, wires.lower);
