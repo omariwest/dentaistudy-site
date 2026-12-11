@@ -255,46 +255,47 @@ function blenderWorldToThree(rows: number[][]): Matrix4 {
 function crownFacialLongAxis(
   tooth: Mesh,
   center: Vector3,
-  size: Vector3,
-  outward: Vector3,
+  measurementX: Vector3,
   arch: "upper" | "lower",
 ): Vector3 {
   const globalGingival = new Vector3(0, arch === "upper" ? 1 : -1, 0);
   const positions = tooth.geometry.getAttribute("position");
-  if (!positions || size.y < 1e-6) return globalGingival;
+  if (!positions || positions.count < 3) return globalGingival;
 
   const vertex = new Vector3();
-  const gingivalBand = new Vector3();
-  const occlusalBand = new Vector3();
-  let gingivalCount = 0;
-  let occlusalCount = 0;
-  const gingivalSign = arch === "upper" ? 1 : -1;
-  const bandStart = size.y * 0.18;
-
+  let meanX = 0;
+  let meanY = 0;
   for (let i = 0; i < positions.count; i++) {
-    vertex.fromBufferAttribute(positions, i).applyMatrix4(tooth.matrixWorld);
-    const signedHeight = (vertex.y - center.y) * gingivalSign;
-    if (signedHeight >= bandStart) {
-      gingivalBand.add(vertex);
-      gingivalCount += 1;
-    } else if (signedHeight <= -bandStart) {
-      occlusalBand.add(vertex);
-      occlusalCount += 1;
-    }
+    vertex.fromBufferAttribute(positions, i).applyMatrix4(tooth.matrixWorld).sub(center);
+    meanX += vertex.dot(measurementX);
+    meanY += vertex.dot(globalGingival);
+  }
+  meanX /= positions.count;
+  meanY /= positions.count;
+
+  let xx = 0;
+  let xy = 0;
+  let yy = 0;
+  for (let i = 0; i < positions.count; i++) {
+    vertex.fromBufferAttribute(positions, i).applyMatrix4(tooth.matrixWorld).sub(center);
+    const x = vertex.dot(measurementX) - meanX;
+    const y = vertex.dot(globalGingival) - meanY;
+    xx += x * x;
+    xy += x * y;
+    yy += y * y;
   }
 
-  if (!gingivalCount || !occlusalCount) return globalGingival;
-  const axis = gingivalBand.divideScalar(gingivalCount)
-    .sub(occlusalBand.divideScalar(occlusalCount));
-
-  // Bracket long-axis orientation belongs in the facial tangent plane.
-  // Remove buccolingual inclination so this correction rotates the appliance
-  // around its existing slot/lumen anchor without introducing shear.
-  axis.addScaledVector(outward, -axis.dot(outward));
-  if (axis.lengthSq() < 1e-8) return globalGingival;
-  axis.normalize();
-  if (axis.dot(globalGingival) < 0) axis.negate();
-  return axis;
+  // The rejected first D6C-2 used extreme top/bottom vertex bands. On the
+  // faceted research crowns those bands can be asymmetric and over-rotate an
+  // otherwise acceptable bracket. Use the whole crown silhouette instead,
+  // and only correct a crown whose vertical axis is clearly dominant.
+  if (yy <= xx * 1.1) return globalGingival;
+  const rawAngle = 0.5 * Math.atan2(2 * xy, yy - xx);
+  const maxCorrection = Math.PI / 18; // 10 degrees: D6C-1b pose remains the baseline.
+  const angle = Math.max(-maxCorrection, Math.min(maxCorrection, rawAngle));
+  return globalGingival.multiplyScalar(Math.cos(angle))
+    .addScaledVector(measurementX, Math.sin(angle))
+    .normalize();
 }
 
 type PlacedAppliance = {
@@ -452,14 +453,16 @@ function ApplianceIllustration({
       if (outward.dot(radial) < 0) outward.negate();
 
       const localZ = outward.clone().negate();
-      // D6C-2 rotates the appliance with the visible crown long axis while
-      // preserving the old horizontal measurement/handedness frame. This keeps
-      // D6C-1b scale, family selection and the slot/lumen point unchanged.
-      const crownGingival = crownFacialLongAxis(tooth, center, size, outward, arch);
-      const vertical = family === "molar" ? crownGingival.clone().negate() : crownGingival;
-      const localX = new Vector3().crossVectors(vertical, localZ).normalize();
+      // D6C-2R1 keeps the accepted D6C-1b pose as the baseline. Molar tubes are
+      // left exactly on that baseline; bracket families receive only a small,
+      // confidence-gated long-axis correction from the whole crown silhouette.
       const measurementVertical = family === "molar" ? gingival.clone().negate() : gingival;
       const measurementX = new Vector3().crossVectors(measurementVertical, localZ).normalize();
+      const crownGingival = family === "molar"
+        ? gingival
+        : crownFacialLongAxis(tooth, center, measurementX, arch);
+      const vertical = family === "molar" ? gingival.clone().negate() : crownGingival;
+      const localX = new Vector3().crossVectors(vertical, localZ).normalize();
       const rightHand = family === "molar"
         ? measurementX.dot(towardDistal) < 0
         : measurementX.dot(towardDistal) >= 0;

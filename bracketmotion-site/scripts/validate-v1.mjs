@@ -61,24 +61,35 @@ for (const required of [
   }
 }
 
-// D6C-2: orientation follows the visible crown long axis in the facial tangent
-// plane, while the previous horizontal measurement/handedness frame stays
-// untouched so D6C-1b scale and family selection cannot drift.
+// D6C-2R1: the rejected band-average orientation is gone. The accepted
+// D6C-1b pose remains the baseline; molar tubes stay unchanged, and bracket
+// families receive only a confidence-gated, max-10-degree silhouette correction.
 for (const required of [
   "function crownFacialLongAxis(",
-  "const crownGingival = crownFacialLongAxis(tooth, center, size, outward, arch);",
-  "axis.addScaledVector(outward, -axis.dot(outward));",
-  'const vertical = family === "molar" ? crownGingival.clone().negate() : crownGingival;',
-  'const measurementVertical = family === "molar" ? gingival.clone().negate() : gingival;',
-  "const measurementX = new Vector3().crossVectors(measurementVertical, localZ).normalize();",
+  "if (yy <= xx * 1.1) return globalGingival;",
+  "const maxCorrection = Math.PI / 18;",
+  'const crownGingival = family === "molar"',
+  "? gingival",
+  ": crownFacialLongAxis(tooth, center, measurementX, arch);",
+  'const vertical = family === "molar" ? gingival.clone().negate() : crownGingival;',
   "const distance = vertex.dot(measurementX);",
 ]) {
   if (!genericViewer.includes(required)) {
-    throw new Error("D6C-2 validation failed: missing crown-axis orientation contract " + required);
+    throw new Error("D6C-2R1 validation failed: missing conservative crown-axis contract " + required);
+  }
+}
+for (const rejected of [
+  "const gingivalBand = new Vector3();",
+  "const occlusalBand = new Vector3();",
+  "const bandStart = size.y * 0.18;",
+  "axis.addScaledVector(outward, -axis.dot(outward));",
+]) {
+  if (genericViewer.includes(rejected)) {
+    throw new Error("D6C-2R1 validation failed: rejected D6C-2 band-axis logic remains " + rejected);
   }
 }
 if (genericViewer.includes("const distance = vertex.dot(localX);")) {
-  throw new Error("D6C-2 validation failed: crown-axis rotation must not alter D6C-1b width scaling.");
+  throw new Error("D6C-2R1 validation failed: orientation must not alter D6C-1b width scaling.");
 }
 
 // D6B-4: the existing anchored wire must read as a smooth, restrained NiTi
