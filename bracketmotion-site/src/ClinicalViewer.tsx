@@ -252,6 +252,51 @@ function blenderWorldToThree(rows: number[][]): Matrix4 {
   return BLENDER_TO_THREE.clone().multiply(b).multiply(THREE_TO_BLENDER);
 }
 
+function crownFacialLongAxis(
+  tooth: Mesh,
+  center: Vector3,
+  size: Vector3,
+  outward: Vector3,
+  arch: "upper" | "lower",
+): Vector3 {
+  const globalGingival = new Vector3(0, arch === "upper" ? 1 : -1, 0);
+  const positions = tooth.geometry.getAttribute("position");
+  if (!positions || size.y < 1e-6) return globalGingival;
+
+  const vertex = new Vector3();
+  const gingivalBand = new Vector3();
+  const occlusalBand = new Vector3();
+  let gingivalCount = 0;
+  let occlusalCount = 0;
+  const gingivalSign = arch === "upper" ? 1 : -1;
+  const bandStart = size.y * 0.18;
+
+  for (let i = 0; i < positions.count; i++) {
+    vertex.fromBufferAttribute(positions, i).applyMatrix4(tooth.matrixWorld);
+    const signedHeight = (vertex.y - center.y) * gingivalSign;
+    if (signedHeight >= bandStart) {
+      gingivalBand.add(vertex);
+      gingivalCount += 1;
+    } else if (signedHeight <= -bandStart) {
+      occlusalBand.add(vertex);
+      occlusalCount += 1;
+    }
+  }
+
+  if (!gingivalCount || !occlusalCount) return globalGingival;
+  const axis = gingivalBand.divideScalar(gingivalCount)
+    .sub(occlusalBand.divideScalar(occlusalCount));
+
+  // Bracket long-axis orientation belongs in the facial tangent plane.
+  // Remove buccolingual inclination so this correction rotates the appliance
+  // around its existing slot/lumen anchor without introducing shear.
+  axis.addScaledVector(outward, -axis.dot(outward));
+  if (axis.lengthSq() < 1e-8) return globalGingival;
+  axis.normalize();
+  if (axis.dot(globalGingival) < 0) axis.negate();
+  return axis;
+}
+
 type PlacedAppliance = {
   id: string;
   arch: "upper" | "lower";
@@ -407,13 +452,17 @@ function ApplianceIllustration({
       if (outward.dot(radial) < 0) outward.negate();
 
       const localZ = outward.clone().negate();
-      // Frozen molar tubes use +Z occlusal and +X mesial in Blender,
-      // while the frozen twin brackets use +Z gingival / +X distal.
-      const vertical = family === "molar" ? gingival.clone().negate() : gingival;
+      // D6C-2 rotates the appliance with the visible crown long axis while
+      // preserving the old horizontal measurement/handedness frame. This keeps
+      // D6C-1b scale, family selection and the slot/lumen point unchanged.
+      const crownGingival = crownFacialLongAxis(tooth, center, size, outward, arch);
+      const vertical = family === "molar" ? crownGingival.clone().negate() : crownGingival;
       const localX = new Vector3().crossVectors(vertical, localZ).normalize();
+      const measurementVertical = family === "molar" ? gingival.clone().negate() : gingival;
+      const measurementX = new Vector3().crossVectors(measurementVertical, localZ).normalize();
       const rightHand = family === "molar"
-        ? localX.dot(towardDistal) < 0
-        : localX.dot(towardDistal) >= 0;
+        ? measurementX.dot(towardDistal) < 0
+        : measurementX.dot(towardDistal) >= 0;
       const sourceKey: ApplianceKey = family === "standard" ? "standard"
         : ((family + (rightHand ? "Right" : "Left")) as ApplianceKey);
       const source = library[sourceKey];
@@ -440,7 +489,7 @@ function ApplianceIllustration({
         let far = -Infinity;
         for (let i = 0; i < positions.count; i++) {
           vertex.fromBufferAttribute(positions, i).applyMatrix4(tooth.matrixWorld);
-          const distance = vertex.dot(localX);
+          const distance = vertex.dot(measurementX);
           near = Math.min(near, distance);
           far = Math.max(far, distance);
         }

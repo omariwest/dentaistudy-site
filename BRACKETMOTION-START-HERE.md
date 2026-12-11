@@ -25,6 +25,7 @@ Working style:
 - Do not repeat the same point in one answer.
 - Do not advance a visual/clinical gate merely because code compiles.
 - Founder visual approval is a real gate.
+- At every completed/review-gate handoff, state how many planned gates remain; if the current gate still needs founder approval, count it explicitly.
 
 Engineering rules:
 

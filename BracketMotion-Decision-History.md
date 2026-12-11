@@ -156,18 +156,18 @@ These were replaced with:
 - local neighbor-derived facial direction;
 - central bonding-pad seating against the crown surface.
 
-Build/CI passed, but D6B remains visually open.
+Build/CI passed; subsequent material and wire presentation work completed D6B, which the founder accepted on 11 December 2026.
 
 ## 12. Current quality philosophy
 
 Do not reopen frozen geometry to solve a rendering problem.
 
-Current remaining issues are separated deliberately:
+D6B is closed. D6C is deliberately separated into:
 
-1. metal material + lighting;
-2. NiTi wire presentation;
-3. complete D6B visual acceptance;
-4. only then D6C and auxiliaries.
+1. bracket proportion calibration;
+2. crown long-axis / bracket orientation;
+3. whole-arch final visual calibration;
+4. only then natural tooth presentation and auxiliaries.
 
 This separation protects accepted work from being destabilized by unrelated visual corrections.
 

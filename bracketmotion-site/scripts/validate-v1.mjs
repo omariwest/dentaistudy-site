@@ -61,6 +61,26 @@ for (const required of [
   }
 }
 
+// D6C-2: orientation follows the visible crown long axis in the facial tangent
+// plane, while the previous horizontal measurement/handedness frame stays
+// untouched so D6C-1b scale and family selection cannot drift.
+for (const required of [
+  "function crownFacialLongAxis(",
+  "const crownGingival = crownFacialLongAxis(tooth, center, size, outward, arch);",
+  "axis.addScaledVector(outward, -axis.dot(outward));",
+  'const vertical = family === "molar" ? crownGingival.clone().negate() : crownGingival;',
+  'const measurementVertical = family === "molar" ? gingival.clone().negate() : gingival;',
+  "const measurementX = new Vector3().crossVectors(measurementVertical, localZ).normalize();",
+  "const distance = vertex.dot(measurementX);",
+]) {
+  if (!genericViewer.includes(required)) {
+    throw new Error("D6C-2 validation failed: missing crown-axis orientation contract " + required);
+  }
+}
+if (genericViewer.includes("const distance = vertex.dot(localX);")) {
+  throw new Error("D6C-2 validation failed: crown-axis rotation must not alter D6C-1b width scaling.");
+}
+
 // D6B-4: the existing anchored wire must read as a smooth, restrained NiTi
 // archwire rather than a dark generic tube. Routing/anchors remain unchanged.
 for (const required of [
