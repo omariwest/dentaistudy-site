@@ -12,50 +12,54 @@
 
 ## Current gate
 
-**D6C-2 — long-axis / bracket orientation correction — ENGINEERING COMPLETE; FOUNDER BROWSER VISUAL APPROVAL PENDING.**
+**D6C-2R1 — repeat long-axis / bracket orientation correction — ENGINEERING COMPLETE; FOUNDER BROWSER VISUAL APPROVAL PENDING.**
 
-D6C-1 is **PASSED**. The founder approved the D6C-1b lower anterior proportion correction on 11 December 2026, which closes the complete proportion-calibration gate.
+D6C-1 is **PASSED** and remains frozen.
 
-D6B remains **PASSED**. The founder accepted the stainless appliances and mirror-polished NiTi wire in the real browser viewer on 11 December 2026.
+The first D6C-2 attempt was **REJECTED by the founder on 11 December 2026** after browser review. It over-rotated multiple brackets/tubes and made several appliances read less centered than the previously approved D6C-1b baseline. That rejected orientation logic must not be restored.
 
-D6C remains intentionally split into small visual gates so scale, orientation and whole-arch review are not mixed together.
+D6B remains **PASSED**.
 
-## Last completed task — D6C-2
+## Last completed task — D6C-2R1
 
 Implemented on 11 December 2026. **Engineering/build complete; founder browser visual approval pending.**
 
-D6C-2 corrects appliance long-axis orientation without reopening any accepted D6C-1 proportion work.
+This is a clean repeat from the accepted D6C-1b placement baseline, not a patch on top of the rejected D6C-2 result.
 
-What changed:
+The rejected D6C-2 approach used extreme gingival/occlusal vertex-band averages. On the faceted research crowns those bands could be asymmetric and produced exaggerated rotations.
 
-- each non-proof appliance now derives a visible crown long axis from gingival and occlusal/incisal crown-vertex bands;
-- that long axis is projected into the facial tangent plane before the appliance basis is built;
-- the appliance therefore rotates with the crown instead of remaining upright to the scene's global Y axis.
+D6C-2R1 now:
 
-What was deliberately preserved:
-
-- the D6C-1b arch-specific visual scale map;
-- the previous horizontal mesiodistal measurement axis;
-- left/right family selection / handedness;
-- the real bracket slot / molar lumen anchor;
-- frozen bracket and molar geometry;
-- NiTi wire routing, material and presentation;
-- tooth meshes, tooth positions, lighting and materials.
-
-This separation makes D6C-2 an orientation-only correction: it cannot silently rescale the founder-approved appliance proportions.
+- uses the accepted D6C-1b orientation as the default baseline;
+- leaves all molar tubes exactly on that baseline;
+- estimates bracket long-axis direction from the whole projected crown silhouette rather than extreme vertex bands;
+- applies no correction when the crown does not show a clearly dominant vertical axis;
+- clamps any accepted correction to a maximum of 10 degrees;
+- preserves the existing mesiodistal measurement axis, family handedness, D6C-1b scale map, frozen geometry and slot/lumen anchoring.
 
 Code commit:
 
-- `21f90d806d050ca2fb43d5b0bb189e3f37dc6fcd`
+- `d86400a3976fdd26e7d6be2fbd66d94e7a2f0bda`
 
 Verification:
 
-- Vercel project build command ran `validate:v1`, TypeScript and Vite successfully;
-- GitHub Actions run `48798733188` — **SUCCESS**;
-- Vercel deployment `dpl_J8LqxunCcYxTCmTG9KKXSg7GVskT` — **READY** from the exact code commit;
-- review URL: `https://bracketmotion-preview-64ici1da0-amarsaaliomer-6121.vercel.app/appliance-preview`.
+- GitHub Actions run `48808374567` — **SUCCESS**;
+- Vercel preview deployment `dpl_BbXns3wf3YtAmEx25vaGC5T1TGQX` — **READY** from the exact code commit;
+- review URL: `https://bracketmotion-preview-f5skuzz7w-amarsaaliomer-6121.vercel.app/appliance-preview`.
 
-The validator now protects the D6C-2 crown-axis orientation contract and explicitly prevents the orientation correction from changing D6C-1b width scaling.
+The validator explicitly rejects the failed vertex-band D6C-2 logic and protects the conservative D6C-2R1 contract.
+
+### Rejected D6C-2 attempt — do not restore
+
+Rejected code commit:
+
+- `21f90d806d050ca2fb43d5b0bb189e3f37dc6fcd`
+
+Reason for rejection:
+
+- excessive appliance rotation;
+- visually poorer centering on several crowns;
+- molar tube orientation worsened despite D6C-1b already being acceptable.
 
 ### D6C-1 passed
 
@@ -67,8 +71,6 @@ Founder-approved and frozen values:
 - upper + lower molar tubes → `0.86`;
 - lower central + lateral incisors → `0.94`;
 - lower canine → `1.02`.
-
-D6C-1 scaling remains centered on the actual slot/lumen point, so the approved wire anchors do not move.
 
 ### D6B passed
 
@@ -113,20 +115,21 @@ The current viewer uses the frozen local GLB assets and actual slot/lumen landma
 
 Known remaining issues / review boundaries:
 
-- D6C-2 crown long-axis / bracket orientation correction requires founder visual approval in the real browser;
-- D6C-1 appliance proportions are frozen and should not be judged/reopened during this orientation review;
-- the public research crown reconstruction is visibly faceted; this is a source-model limitation and must not trigger unnecessary bracket redesign;
-- natural tooth color/material presentation remains a separate later presentation task.
+- D6C-2R1 requires founder visual approval;
+- D6C-1 appliance proportions are frozen and should not be reopened during this orientation review;
+- molar tubes intentionally retain their accepted D6C-1b orientation in this repeat;
+- the public research crown reconstruction remains visibly faceted and must not drive unnecessary appliance redesign;
+- natural tooth color/material presentation remains a later task.
 
 ## Next allowed task
 
-### Founder visual review — D6C-2
+### Founder visual review — D6C-2R1
 
 Review:
 
-`https://bracketmotion-preview-64ici1da0-amarsaaliomer-6121.vercel.app/appliance-preview`
+`https://bracketmotion-preview-f5skuzz7w-amarsaaliomer-6121.vercel.app/appliance-preview`
 
-Judge **orientation / crown long-axis alignment only**. D6C-1 proportions, frozen geometry, wire and materials are not part of this review.
+Judge **orientation and visual centering only** against the accepted D6C-1b baseline.
 
 If approved:
 
@@ -215,4 +218,4 @@ The visible product label/boundary remains:
 
 If this file is current, the next assistant should continue from:
 
-**D6C-2 founder visual review. Engineering/build and regression verification are complete. If the crown long-axis / bracket orientation correction is approved, close D6C-2 and continue to D6C-3 whole-arch final visual calibration review only.**
+**D6C-2R1 founder visual review. The first D6C-2 attempt was rejected and must not be restored. If the conservative repeat is approved, close D6C-2 and continue to D6C-3 whole-arch final visual calibration review only.**
