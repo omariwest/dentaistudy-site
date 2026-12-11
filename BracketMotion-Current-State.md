@@ -12,47 +12,51 @@
 
 ## Current gate
 
-**D6B — real-viewer appliance integration and visual correction — OPEN.**
+**D6C — full-arch visual calibration/correction — OPEN.**
 
-D6B is not passed until the founder visually accepts the complete appliance presentation in the actual browser viewer.
+D6B is **PASSED**. The founder accepted the stainless appliances and mirror-polished NiTi wire in the real browser viewer on 11 December 2026.
 
-The engineering work through **D6B-2** is complete and verified. The current remaining D6B work is intentionally split into small visual gates.
+D6C is intentionally split into small visual gates so scale, orientation and whole-arch review are not mixed together.
 
-## Last completed task — D6B-4b
+## Last completed task — D6C-1
 
 Implemented on 11 December 2026. **Engineering/build complete; founder browser visual approval pending.**
 
-The existing anchored archwire was refined in place for NiTi presentation only:
+Bracket-to-crown proportions were recalibrated without reopening frozen appliance geometry or moving the wire anchors.
 
-- the already-approved NiTi direction received one final mirror-polish pass: brighter neutral metal (`#e2e6ea`), `metalness 0.92`, `roughness 0.10`;
-- the wire keeps the existing radius logic and exact slot/lumen anchor points;
-- Catmull-Rom interpolation remains anchored to the same anatomical FDI sequence, now explicitly using centripetal interpolation;
-- tubular and radial segments were increased only to make the round wire visually smooth at clinical viewing distances;
-- bracket/tube geometry, D6B-3 stainless material, scene lighting, appliance placement, tooth-relative transforms, controls and UI were not changed;
-- the existing validator now guards the NiTi presentation contract while retaining the anatomical wire-order regression.
+The existing family placement is preserved, then the visible appliance body is scaled around its actual slot/lumen point:
+
+- standard twin → `0.84` visual factor;
+- canine → `0.82`;
+- premolar → `0.76` (strongest correction because the small crowns were being visually swallowed);
+- molar tube → `0.86`.
+
+This keeps the already-approved slot/lumen point fixed while reducing crown coverage. NiTi routing/thickness/material, D6B-3 lighting, tooth geometry and long-axis/orientation logic were not changed.
 
 Code commit:
 
-- `0a3ad2f521db4d33f656358a3a64e60dfe114376`
+- `c120dbedac2852376373d59d4d09234165b587d7`
 
 Verification:
 
-- GitHub Actions run `48590851524` — **SUCCESS** for viewer V1 validation/TypeScript and public-research geometry regression;
-- protected Vercel deployment `dpl_EbaiWNoBp9fpY7rLysTK3BhWD7ii` — **READY** from the exact code commit;
+- GitHub Actions run `48690476647` — **SUCCESS** for viewer V1 validation/TypeScript and public-research geometry regression;
+- protected Vercel deployment `dpl_DGRGC5yw7PEzPhhdWPFb18r6Ug1b` — **READY** from the exact code commit;
 - `/appliance-preview` returns HTTP 200;
-- review URL: `https://bracketmotion-preview-dmwpi0ln3-amarsaaliomer-6121.vercel.app/appliance-preview`.
+- review URL: `https://bracketmotion-preview-i3x493imt-amarsaaliomer-6121.vercel.app/appliance-preview`.
 
-This closes the engineering part of D6B-4b only. Do not call the complete D6B appearance accepted until the founder reviews the mirror-polished wire.
+The validator now protects the slot-anchored proportion calibration so a later scale edit cannot silently move the wire anchor.
+
+### D6B-4b founder approval
+
+The founder visually approved the mirror-polished NiTi wire on 11 December 2026 and confirmed the project now has an acceptable round NiTi wire basis. Future rectangular stainless-steel wire can use a different cross-section later without reopening this visual gate.
+
+D6B is therefore **PASSED**.
 
 ### D6B-3 founder approval
 
 The founder visually reviewed the D6B-3 protected browser preview on 10 December 2026 and approved the stainless bracket/tube rendering and lighting.
 
-D6B-3 is therefore **PASSED**. Its material/lighting settings are now protected from unrelated changes.
-
-### Previous D6B-2 state retained
-
-Full-arch provisional sizing, neighbor-derived facial direction and central bonding-pad enamel seating were already corrected and verified before D6B-3. Frozen Blender geometry remained untouched.
+D6B-3 is **PASSED** and protected from unrelated changes.
 
 ## Frozen appliance geometry — do not casually reopen
 
@@ -91,48 +95,49 @@ The current viewer uses the frozen local GLB assets and actual slot/lumen landma
 
 ## Current visible problems
 
-The founder has not accepted the complete D6B browser appearance.
-
 Known remaining issues / review boundaries:
 
-- D6B-4b mirror-polished NiTi presentation is implemented but still requires founder visual acceptance in the real browser;
+- D6C-1 bracket-to-crown proportion calibration requires founder visual approval in the real browser;
+- some brackets still appear not to respect the crown long axis; that is intentionally reserved for D6C-2;
 - the public research crown reconstruction is visibly faceted; this is a source-model limitation and must not trigger unnecessary bracket redesign;
-- final whole-viewer scale/presentation still requires founder visual judgment.
+- natural tooth color/material presentation remains a separate later presentation task.
 
 ## Next allowed task
 
-### Founder visual review — D6B-4b
+### Founder visual review — D6C-1
 
-Review the protected real-browser appliance viewer at:
+Review:
 
-`https://bracketmotion-preview-dmwpi0ln3-amarsaaliomer-6121.vercel.app/appliance-preview`
+`https://bracketmotion-preview-i3x493imt-amarsaaliomer-6121.vercel.app/appliance-preview`
 
-Judge the NiTi archwire appearance in this gate while keeping the already-approved D6B-3 stainless bracket/tube rendering and lighting frozen.
+Judge only bracket/tube proportion relative to the visible crowns. Long-axis orientation is deliberately not corrected in this gate.
 
-If the NiTi appearance is rejected, correct only the verified wire presentation defect and review again.
+If approved:
 
-### After D6B-4b founder approval
+**D6C-2 — long-axis / bracket orientation correction only.**
 
-Close D6B and continue in small D6C gates:
+After D6C-2:
 
-- **D6C-1 — bracket-to-crown proportion calibration only.** Correct the oversized crown-coverage appearance without changing frozen source geometry.
-- **D6C-2 — long-axis / bracket orientation correction only.** Correct teeth whose bracket orientation does not visually respect the crown long axis.
-- **D6C-3 — whole-arch final visual calibration review.**
+**D6C-3 — whole-arch final visual calibration review.**
 
-Natural tooth color/material presentation remains a separate later presentation task, not part of bracket calibration.
+## Remaining planned gates after D6C-1
 
-## Blocked until complete D6B approval
+After this current review, **10 planned gates remain** to finish the currently defined V1 appliance/mechanics path:
 
-Do not advance to these yet:
+1. D6C-2 long-axis / bracket orientation correction.
+2. D6C-3 whole-arch final visual calibration review.
+3. Natural tooth material/color presentation.
+4. Archwire material/size/cross-section controls.
+5. O-ties.
+6. Steel ligatures.
+7. Power chains.
+8. Coil springs.
+9. Interarch elastics.
+10. Final mechanics integration/regression.
 
-- D6C full-arch visual calibration / correction;
-- archwire material/size controls beyond the bounded D6B wire presentation gate;
-- O-ties;
-- steel ligatures;
-- power chains;
-- coil springs;
-- interarch elastics;
-- final mechanics integration/regression.
+## Blocked until D6C calibration approval
+
+Do not advance to auxiliaries or final mechanics integration until D6C-1 through D6C-3 are accepted.
 
 ## Active repository layout
 
@@ -199,4 +204,4 @@ The visible product label/boundary remains:
 
 If this file is current, the next assistant should continue from:
 
-**D6B-4b founder visual review. Engineering/build are complete; D6B-3 is founder-approved. Do not begin D6C-1 until the founder accepts the mirror-polished NiTi wire.**
+**D6C-1 founder visual review. Engineering/build are complete and D6B is passed. If proportions are approved, continue to D6C-2 long-axis / bracket orientation correction only.**
