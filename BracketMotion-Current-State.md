@@ -52,8 +52,8 @@ Verification:
 
 - Vercel project build command ran `validate:v1`, TypeScript and Vite successfully;
 - GitHub Actions run `48798733188` — **SUCCESS**;
-- Vercel deployment `dpl_Hmm6ZK7A2yZ7in7G6DhFj3C8yVLi` — **READY** from the exact code commit;
-- review URL: `https://bracketmotion-preview-mln7nbqkl-amarsaaliomer-6121.vercel.app/appliance-preview`.
+- Vercel deployment `dpl_J8LqxunCcYxTCmTG9KKXSg7GVskT` — **READY** from the exact code commit;
+- review URL: `https://bracketmotion-preview-64ici1da0-amarsaaliomer-6121.vercel.app/appliance-preview`.
 
 The validator now protects the D6C-2 crown-axis orientation contract and explicitly prevents the orientation correction from changing D6C-1b width scaling.
 
@@ -124,7 +124,7 @@ Known remaining issues / review boundaries:
 
 Review:
 
-`https://bracketmotion-preview-mln7nbqkl-amarsaaliomer-6121.vercel.app/appliance-preview`
+`https://bracketmotion-preview-64ici1da0-amarsaaliomer-6121.vercel.app/appliance-preview`
 
 Judge **orientation / crown long-axis alignment only**. D6C-1 proportions, frozen geometry, wire and materials are not part of this review.
 
