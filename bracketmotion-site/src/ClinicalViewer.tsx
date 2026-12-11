@@ -211,6 +211,7 @@ const APPLIANCE_SLOT_Y = { standard: 4.8, canine: 4.8, premolar: 4.8, molar: 6.8
 // Crown-relative visual ratios measured from the five accepted case-1 placement proofs.
 // The research model uses uncalibrated units: these are not bracket prescriptions.
 const APPLIANCE_SCALE_RATIO = { standard: 0.392, canine: 0.382, premolar: 0.404, molar: 0.425 };
+const APPLIANCE_VISUAL_SCALE = { standard: 0.84, canine: 0.82, premolar: 0.76, molar: 0.86 };
 const APPROVED_CASE1_MATRICES: Record<string, number[][]> = {
   "11": placementD5C.appliances["11"].world_matrix,
   "13": canineR7QA.proof.world_matrix,
@@ -460,6 +461,14 @@ function ApplianceIllustration({
           .multiply(new Matrix4().makeScale(scale, scale, scale))
           .multiply(new Matrix4().makeTranslation(-slotLocal.x, -slotLocal.y, -slotLocal.z));
       }
+      // D6C-1: calibrate crown coverage without disturbing the clinically meaningful
+      // slot/lumen point. Shrinking around slotLocal preserves the wire anchor exactly.
+      const visualScale = APPLIANCE_VISUAL_SCALE[family];
+      world = world
+        .multiply(new Matrix4().makeTranslation(slotLocal.x, slotLocal.y, slotLocal.z))
+        .multiply(new Matrix4().makeScale(visualScale, visualScale, visualScale))
+        .multiply(new Matrix4().makeTranslation(-slotLocal.x, -slotLocal.y, -slotLocal.z));
+
       // Store the pose relative to the UNEDITED tooth. Editing the tooth can never
       // leave an appliance at a stale world-space position.
       const base = tooth.userData.bmBase as StoredTransform | undefined;

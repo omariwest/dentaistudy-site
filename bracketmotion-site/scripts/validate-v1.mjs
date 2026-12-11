@@ -45,6 +45,21 @@ for (const required of [
   }
 }
 
+// D6C-1: visual crown coverage is calibrated per appliance family by scaling
+// around the real slot/lumen anchor. This must not be replaced by a global
+// world-scale tweak that would move the wire anchor.
+for (const required of [
+  "const APPLIANCE_VISUAL_SCALE = { standard: 0.84, canine: 0.82, premolar: 0.76, molar: 0.86 };",
+  "const visualScale = APPLIANCE_VISUAL_SCALE[family]",
+  ".makeTranslation(slotLocal.x, slotLocal.y, slotLocal.z)",
+  ".makeScale(visualScale, visualScale, visualScale)",
+  ".makeTranslation(-slotLocal.x, -slotLocal.y, -slotLocal.z)",
+]) {
+  if (!genericViewer.includes(required)) {
+    throw new Error("D6C-1 validation failed: missing slot-anchored proportion calibration " + required);
+  }
+}
+
 // D6B-4: the existing anchored wire must read as a smooth, restrained NiTi
 // archwire rather than a dark generic tube. Routing/anchors remain unchanged.
 for (const required of [
