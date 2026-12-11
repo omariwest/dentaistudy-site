@@ -18,45 +18,54 @@ D6B is **PASSED**. The founder accepted the stainless appliances and mirror-poli
 
 D6C is intentionally split into small visual gates so scale, orientation and whole-arch review are not mixed together.
 
-## Last completed task — D6C-1
+## Last completed task — D6C-1b
 
 Implemented on 11 December 2026. **Engineering/build complete; founder browser visual approval pending.**
 
-Bracket-to-crown proportions were recalibrated without reopening frozen appliance geometry or moving the wire anchors.
+D6C-1 received a focused proportion correction after founder review.
 
-The existing family placement is preserved, then the visible appliance body is scaled around its actual slot/lumen point:
+Founder-approved D6C-1 groups are frozen at their accepted values:
 
-- standard twin → `0.84` visual factor;
-- canine → `0.82`;
-- premolar → `0.76` (strongest correction because the small crowns were being visually swallowed);
-- molar tube → `0.86`.
+- upper central + lateral incisors → `0.84`;
+- upper canine → `0.82`;
+- upper + lower premolars → `0.76`;
+- upper + lower molar tubes → `0.86`.
 
-This keeps the already-approved slot/lumen point fixed while reducing crown coverage. NiTi routing/thickness/material, D6B-3 lighting, tooth geometry and long-axis/orientation logic were not changed.
+Only the rejected lower groups were changed:
+
+- lower central + lateral incisors → increased from `0.84` to `0.94`;
+- lower canine → increased from `0.82` to `1.02`.
+
+The calibration is now arch-specific and still scales around the actual slot/lumen point, so the approved wire anchors do not move. No bracket geometry, wire, lighting, tooth model, premolar/molar sizing, upper anterior sizing, or long-axis/orientation logic was changed.
 
 Code commit:
 
-- `c120dbedac2852376373d59d4d09234165b587d7`
+- `3a6d9a563116b6c4eddb7b9e0c4fb81c19457c16`
 
 Verification:
 
-- GitHub Actions run `48690476647` — **SUCCESS** for viewer V1 validation/TypeScript and public-research geometry regression;
-- protected Vercel deployment `dpl_DGRGC5yw7PEzPhhdWPFb18r6Ug1b` — **READY** from the exact code commit;
+- GitHub Actions run `48709010085` — **SUCCESS** for viewer V1 validation/TypeScript and public-research geometry regression;
+- protected Vercel deployment `dpl_6YivJ3z7gbh3TWv6ToJohimgrfZm` — **READY** from the exact code commit;
 - `/appliance-preview` returns HTTP 200;
-- review URL: `https://bracketmotion-preview-i3x493imt-amarsaaliomer-6121.vercel.app/appliance-preview`.
+- review URL: `https://bracketmotion-preview-68qh9xypo-amarsaaliomer-6121.vercel.app/appliance-preview`.
 
-The validator now protects the slot-anchored proportion calibration so a later scale edit cannot silently move the wire anchor.
+The validator now protects the arch-specific D6C-1b scale map and slot-anchored scaling.
 
-### D6B-4b founder approval
+### D6C-1 partial founder approval retained
 
-The founder visually approved the mirror-polished NiTi wire on 11 December 2026 and confirmed the project now has an acceptable round NiTi wire basis. Future rectangular stainless-steel wire can use a different cross-section later without reopening this visual gate.
+From the first D6C-1 browser review, the founder approved and froze:
 
-D6B is therefore **PASSED**.
+- buccal tubes;
+- premolars;
+- upper central incisors;
+- upper lateral incisors;
+- upper canine proportion.
 
-### D6B-3 founder approval
+The founder rejected only lower incisor and lower canine proportions, which D6C-1b addresses.
 
-The founder visually reviewed the D6B-3 protected browser preview on 10 December 2026 and approved the stainless bracket/tube rendering and lighting.
+### D6B passed
 
-D6B-3 is **PASSED** and protected from unrelated changes.
+Stainless appliances and the mirror-polished round NiTi wire are founder-approved and protected from unrelated D6C changes.
 
 ## Frozen appliance geometry — do not casually reopen
 
@@ -97,20 +106,20 @@ The current viewer uses the frozen local GLB assets and actual slot/lumen landma
 
 Known remaining issues / review boundaries:
 
-- D6C-1 bracket-to-crown proportion calibration requires founder visual approval in the real browser;
+- D6C-1b lower incisor + lower canine proportion correction requires founder visual approval in the real browser;
 - some brackets still appear not to respect the crown long axis; that is intentionally reserved for D6C-2;
 - the public research crown reconstruction is visibly faceted; this is a source-model limitation and must not trigger unnecessary bracket redesign;
 - natural tooth color/material presentation remains a separate later presentation task.
 
 ## Next allowed task
 
-### Founder visual review — D6C-1
+### Founder visual review — D6C-1b
 
 Review:
 
-`https://bracketmotion-preview-i3x493imt-amarsaaliomer-6121.vercel.app/appliance-preview`
+`https://bracketmotion-preview-68qh9xypo-amarsaaliomer-6121.vercel.app/appliance-preview`
 
-Judge only bracket/tube proportion relative to the visible crowns. Long-axis orientation is deliberately not corrected in this gate.
+Judge only the corrected lower incisor and lower canine proportions. All previously approved D6C-1 groups are frozen.
 
 If approved:
 
@@ -120,9 +129,9 @@ After D6C-2:
 
 **D6C-3 — whole-arch final visual calibration review.**
 
-## Remaining planned gates after D6C-1
+## Remaining planned gates after D6C-1b
 
-After this current review, **10 planned gates remain** to finish the currently defined V1 appliance/mechanics path:
+After this current review is approved, **10 planned gates remain** to finish the currently defined V1 appliance/mechanics path:
 
 1. D6C-2 long-axis / bracket orientation correction.
 2. D6C-3 whole-arch final visual calibration review.
@@ -204,4 +213,4 @@ The visible product label/boundary remains:
 
 If this file is current, the next assistant should continue from:
 
-**D6C-1 founder visual review. Engineering/build are complete and D6B is passed. If proportions are approved, continue to D6C-2 long-axis / bracket orientation correction only.**
+**D6C-1b founder visual review. Engineering/build are complete. If the corrected lower incisors and lower canine are approved, close D6C-1 and continue to D6C-2 long-axis / bracket orientation correction only.**
