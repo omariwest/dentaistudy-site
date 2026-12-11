@@ -45,12 +45,13 @@ for (const required of [
   }
 }
 
-// D6C-1: visual crown coverage is calibrated per appliance family by scaling
-// around the real slot/lumen anchor. This must not be replaced by a global
-// world-scale tweak that would move the wire anchor.
+// D6C-1b: crown coverage is calibrated by arch and appliance family while
+// scaling around the real slot/lumen anchor. Upper incisors/canine, premolars
+// and molars remain frozen; only lower incisors and lower canine are increased.
 for (const required of [
-  "const APPLIANCE_VISUAL_SCALE = { standard: 0.84, canine: 0.82, premolar: 0.76, molar: 0.86 };",
-  "const visualScale = APPLIANCE_VISUAL_SCALE[family]",
+  "upper: { standard: 0.84, canine: 0.82, premolar: 0.76, molar: 0.86 }",
+  "lower: { standard: 0.94, canine: 1.02, premolar: 0.76, molar: 0.86 }",
+  "const visualScale = APPLIANCE_VISUAL_SCALE[arch][family]",
   ".makeTranslation(slotLocal.x, slotLocal.y, slotLocal.z)",
   ".makeScale(visualScale, visualScale, visualScale)",
   ".makeTranslation(-slotLocal.x, -slotLocal.y, -slotLocal.z)",
